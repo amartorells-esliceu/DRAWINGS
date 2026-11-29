@@ -5,6 +5,7 @@ let isDragging = false;
 let isDrawing = false;
 let currentFreehandFigure = null;
 let currentPointsFigure = null;
+let lastDragPos = null;
 let estatAbansEditar = null;
 const undoStack = [];
 const redoStack = [];
@@ -94,6 +95,31 @@ function getMousePos(event) {
   };
 }
 
+function figuraTePunts(fig, posicioPunt) {
+  if (!fig.points || fig.points.length === 0) return false;
+
+  for (let i = 0; i < fig.points.length; i++) {
+    const punt = fig.points[i];
+    if (Math.hypot(posicioPunt.x - punt.x, posicioPunt.y - punt.y) <= 8) return true;
+    if (i > 0) {
+      const anterior = fig.points[i - 1];
+      const dx = punt.x - anterior.x;
+      const dy = punt.y - anterior.y;
+      const longitud = dx * dx + dy * dy;
+      const t = longitud === 0 ? 0 : Math.max(
+        0,
+        Math.min(1, ((posicioPunt.x - anterior.x) * dx + (posicioPunt.y - anterior.y) * dy) / longitud),
+      );
+      if (Math.hypot(posicioPunt.x - anterior.x - t * dx, posicioPunt.y - anterior.y - t * dy) <= 8) return true;
+    }
+  }
+  return false;
+}
+
+function esFiguraDeTraç(fig) {
+  return fig.type === "FREEHAND" || fig.type === "POINTS";
+}
+
 function redraw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -148,16 +174,42 @@ function redraw() {
       ctx.stroke();
     }
 
-    if (fig === selectedFigure && fig.x !== undefined) {
+    if (fig === selectedFigure) {
       ctx.strokeStyle = "#000000";
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
-      ctx.strokeRect(
-        fig.x - half - 4,
-        fig.y - half - 4,
-        half * 2 + 8,
-        half * 2 + 8,
-      );
+
+      if (esFiguraDeTraç(fig)) {
+        if (fig.points && fig.points.length > 0) {
+          let minX = fig.points[0].x;
+          let maxX = fig.points[0].x;
+          let minY = fig.points[0].y;
+          let maxY = fig.points[0].y;
+
+          for (let j = 1; j < fig.points.length; j++) {
+            minX = Math.min(minX, fig.points[j].x);
+            maxX = Math.max(maxX, fig.points[j].x);
+            minY = Math.min(minY, fig.points[j].y);
+            maxY = Math.max(maxY, fig.points[j].y);
+          }
+
+          const marge = 8;
+          ctx.strokeRect(
+            minX - marge,
+            minY - marge,
+            Math.max(maxX - minX, 1) + marge * 2,
+            Math.max(maxY - minY, 1) + marge * 2,
+          );
+        }
+      } else {
+        ctx.strokeRect(
+          fig.x - half - 4,
+          fig.y - half - 4,
+          half * 2 + 8,
+          half * 2 + 8,
+        );
+      }
+
       ctx.setLineDash([]);
     }
   }
@@ -370,10 +422,10 @@ if (form) {
 
     for (let i = figures.length - 1; i >= 0; i--) {
       const fig = figures[i];
-      if (
-        fig.x !== undefined &&
-        Math.hypot(pos.x - fig.x, pos.y - fig.y) <= (fig.size || 50) / 2
-      ) {
+      const hit = esFiguraDeTraç(fig)
+        ? figuraTePunts(fig, pos)
+        : Math.hypot(pos.x - fig.x, pos.y - fig.y) <= (fig.size || 50) / 2;
+      if (hit) {
         clicked = fig;
         break;
       }
@@ -382,6 +434,7 @@ if (form) {
     if (clicked) {
       selectedFigure = clicked;
       isDragging = true;
+      lastDragPos = pos;
       iniciarEdicio();
       inputColor.value = clicked.color;
       inputSize.value = clicked.size || 50;
@@ -436,8 +489,18 @@ if (form) {
     const pos = getMousePos(event);
 
     if (isDragging && selectedFigure) {
-      selectedFigure.x = pos.x;
-      selectedFigure.y = pos.y;
+      if (esFiguraDeTraç(selectedFigure)) {
+        const dx = pos.x - lastDragPos.x;
+        const dy = pos.y - lastDragPos.y;
+        for (let i = 0; i < selectedFigure.points.length; i++) {
+          selectedFigure.points[i].x += dx;
+          selectedFigure.points[i].y += dy;
+        }
+        lastDragPos = pos;
+      } else {
+        selectedFigure.x = pos.x;
+        selectedFigure.y = pos.y;
+      }
       redraw();
     } else if (isDrawing && currentFreehandFigure) {
       currentFreehandFigure.points.push(pos);
@@ -454,6 +517,7 @@ if (form) {
     isDragging = false;
     isDrawing = false;
     currentFreehandFigure = null;
+    lastDragPos = null;
   });
 
   seleccionarEina("CIRCLE", "btnAddCircle");

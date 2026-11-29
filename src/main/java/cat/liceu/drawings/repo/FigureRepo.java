@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface FigureRepo {
     List<GeometricFigure> findByDrawingId(String drawingId);
+    void saveAll(String drawingId, List<GeometricFigure> figures);
 }

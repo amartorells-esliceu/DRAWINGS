@@ -9,4 +9,6 @@ public interface DrawingRepo {
     List<Drawing> findByUsername(String username);
     List<Drawing> findAllExceptUsername(String username);
     void deleteByIdAndUsername(String id, String username);
+    int findMaxVersionByParentId(String parentId);
+    List<Drawing> findVersionsByParentId(String parentId);
 }

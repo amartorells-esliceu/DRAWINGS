@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE TABLE IF NOT EXISTS drawings (
     id VARCHAR(36) PRIMARY KEY NOT NULL,
+    parent_id VARCHAR(36) NOT NULL,
+    version_number INT NOT NULL DEFAULT 1,
     name VARCHAR(255) NOT NULL,
     owner_username VARCHAR(20) NOT NULL,
     canvas_width INT NOT NULL DEFAULT 800,
@@ -18,7 +20,7 @@ CREATE TABLE IF NOT EXISTS drawings (
 );
 
 CREATE TABLE IF NOT EXISTS figures (
-    id BIGINT PRIMARY KEY NOT NULL AUTO_INCREMENT,
+    id VARCHAR(36) PRIMARY KEY NOT NULL,
     drawing_id VARCHAR(36) NOT NULL,
     order_index INT NOT NULL,
     name VARCHAR(255),
@@ -34,7 +36,7 @@ CREATE TABLE IF NOT EXISTS figures (
 
 CREATE TABLE IF NOT EXISTS figure_points (
     id BIGINT PRIMARY KEY NOT NULL AUTO_INCREMENT,
-    figure_id BIGINT NOT NULL,
+    figure_id VARCHAR(36) NOT NULL,
     order_index INT NOT NULL,
     x INT NOT NULL,
     y INT NOT NULL,

@@ -25,12 +25,14 @@ public class DrawingRepoImpl implements DrawingRepo {
 
         if (existent != null) {
             jdbcTemplate.update(
-                    "UPDATE drawings SET name = ?, owner_username = ?, canvas_width = ?, canvas_height = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                    drawing.getName(), drawing.getOwnerUsername(), drawing.getWidth(), drawing.getHeight(), drawing.getId());
+                    "UPDATE drawings SET parent_id = ?, version_number = ?, name = ?, owner_username = ?, canvas_width = ?, canvas_height = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    drawing.getParentId(), drawing.getVersionNumber(), drawing.getName(), drawing.getOwnerUsername(),
+                    drawing.getWidth(), drawing.getHeight(), drawing.getId());
         } else {
             jdbcTemplate.update(
-                    "INSERT INTO drawings (id, name, owner_username, canvas_width, canvas_height) VALUES (?, ?, ?, ?, ?)",
-                    drawing.getId(), drawing.getName(), drawing.getOwnerUsername(), drawing.getWidth(), drawing.getHeight());
+                    "INSERT INTO drawings (id, parent_id, version_number, name, owner_username, canvas_width, canvas_height) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    drawing.getId(), drawing.getParentId(), drawing.getVersionNumber(), drawing.getName(),
+                    drawing.getOwnerUsername(), drawing.getWidth(), drawing.getHeight());
         }
     }
 
@@ -52,9 +54,15 @@ public class DrawingRepoImpl implements DrawingRepo {
     public List<Drawing> findByUsername(String username) {
         if (username == null) return List.of();
         return jdbcTemplate.query(
-                "SELECT * FROM drawings WHERE owner_username = ? ORDER BY updated_at DESC",
-                (rs, rowNum) -> mapDrawing(rs),
-                username
+                "SELECT d.* FROM drawings d " +
+                        "WHERE d.owner_username = ? " +
+                        "AND NOT EXISTS (" +
+                        "    SELECT 1 FROM drawings d2 " +
+                        "    WHERE d2.parent_id = d.parent_id " +
+                        "    AND d2.version_number > d.version_number" +
+                        ") " +
+                        "ORDER BY d.updated_at DESC",
+                (rs, rowNum) -> mapDrawing(rs), username
         );
     }
 
@@ -62,9 +70,15 @@ public class DrawingRepoImpl implements DrawingRepo {
     public List<Drawing> findAllExceptUsername(String username) {
         if (username == null) return List.of();
         return jdbcTemplate.query(
-                "SELECT * FROM drawings WHERE owner_username <> ? ORDER BY updated_at DESC",
-                (rs, rowNum) -> mapDrawing(rs),
-                username
+                "SELECT d.* FROM drawings d " +
+                        "WHERE d.owner_username <> ? " +
+                        "AND NOT EXISTS (" +
+                        "    SELECT 1 FROM drawings d2 " +
+                        "    WHERE d2.parent_id = d.parent_id " +
+                        "    AND d2.version_number > d.version_number" +
+                        ") " +
+                        "ORDER BY d.updated_at DESC",
+                (rs, rowNum) -> mapDrawing(rs), username
         );
     }
 
@@ -72,6 +86,29 @@ public class DrawingRepoImpl implements DrawingRepo {
     public void deleteByIdAndUsername(String id, String username) {
         if (id == null || username == null) return;
         jdbcTemplate.update("DELETE FROM drawings WHERE id = ? AND owner_username = ?", id, username);
+    }
+
+    @Override
+    public int findMaxVersionByParentId(String parentId) {
+        Integer max = jdbcTemplate.queryForObject(
+                "SELECT MAX(version_number) FROM drawings WHERE parent_id = ?",
+                Integer.class,
+                parentId
+        );
+        if (max == null) {
+            return 0;
+        }
+        return max;
+    }
+
+    @Override
+    public List<Drawing> findVersionsByParentId(String parentId) {
+        if (parentId == null) return List.of();
+        return jdbcTemplate.query(
+                "SELECT * FROM drawings WHERE parent_id = ? ORDER BY version_number DESC",
+                (rs, rowNum) -> mapDrawing(rs),
+                parentId
+        );
     }
 
     private Drawing mapDrawing(ResultSet rs) throws SQLException {
@@ -83,6 +120,8 @@ public class DrawingRepoImpl implements DrawingRepo {
                 rs.getInt("canvas_width"),
                 rs.getInt("canvas_height")
         );
+        d.setParentId(rs.getString("parent_id"));
+        d.setVersionNumber(rs.getInt("version_number"));
         d.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         d.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
         return d;

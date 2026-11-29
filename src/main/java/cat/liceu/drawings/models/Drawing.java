@@ -6,6 +6,8 @@ import java.util.List;
 
 public class Drawing {
     private String id;
+    private String parentId;
+    private int versionNumber;
     private String name;
     private String ownerUsername;
     private List<GeometricFigure> figures = new ArrayList<>();
@@ -36,6 +38,12 @@ public class Drawing {
     public void setId(String id) {
         this.id = id;
     }
+
+    public String getParentId() { return parentId; }
+    public void setParentId(String parentId) { this.parentId = parentId; }
+
+    public int getVersionNumber() { return versionNumber; }
+    public void setVersionNumber(int versionNumber) { this.versionNumber = versionNumber; }
 
     public String getName() {
         return name;
