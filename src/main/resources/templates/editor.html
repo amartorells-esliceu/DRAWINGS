@@ -6,7 +6,7 @@
     <title>Editor de Dibuix</title>
     <link rel="stylesheet" th:href="@{/css/style.css}" />
   </head>
-  <body>
+  <body class="editor-page">
     <header>
       <h2>Editor de Dibuix</h2>
       <p>
@@ -68,14 +68,17 @@
     <hr />
 
     <div class="editor-layout">
-      <div class="sidebar" th:if="${canEdit}">
+      <details class="sidebar" open th:if="${canEdit}">
+        <summary>Eines i opcions</summary>
         <h3>Afegir figura</h3>
-        <button id="btnAddCircle">🔵 Cercle</button>
-        <button id="btnAddSquare">🟦 Quadrat</button>
-        <button id="btnAddTriangle">🔺 Triangle</button>
-        <button id="btnAddStar">⭐ Estrella</button>
-        <button id="btnAddFreehand">✏️ Lliure</button>
-        <button id="btnAddPoints">📏 Per punts</button>
+        <div class="tool-buttons">
+          <button id="btnAddCircle">🔵 Cercle</button>
+          <button id="btnAddSquare">🟦 Quadrat</button>
+          <button id="btnAddTriangle">🔺 Triangle</button>
+          <button id="btnAddStar">⭐ Estrella</button>
+          <button id="btnAddFreehand">✏️ Lliure</button>
+          <button id="btnAddPoints">📏 Per punts</button>
+        </div>
         <div class="sidebar-field">
           <label for="inputColor">Color:</label>
           <input type="color" id="inputColor" value="#0000ff" />
@@ -96,7 +99,7 @@
         <button id="btnDeleteAll" type="button" style="color: red">
           🗑️ Esborrar-ho tot
         </button>
-      </div>
+      </details>
 
       <main class="canvas-wrap">
         <p th:if="${!canEdit}">Aquest dibuix és només de lectura.</p>
@@ -107,14 +110,29 @@
         ></canvas>
       </main>
 
-      <aside class="figure-panel">
-        <h3>Figures</h3>
+      <details class="figure-panel" open>
+        <summary>Figures</summary>
         <ul id="figureList" class="figure-list"></ul>
-      </aside>
+      </details>
     </div>
 
     <script th:inline="javascript">
       const initialFigures = [[${drawing != null ? drawing.figures : null}]];
+    </script>
+
+    <script>
+      const compactLayout = window.matchMedia("(max-width: 900px)");
+      const editorPanels = document.querySelectorAll(".sidebar, .figure-panel");
+      const updateEditorPanels = (isCompact) => {
+        editorPanels.forEach((panel) => {
+          panel.open = !isCompact;
+        });
+      };
+
+      updateEditorPanels(compactLayout.matches);
+      compactLayout.addEventListener("change", (event) => {
+        updateEditorPanels(event.matches);
+      });
     </script>
 
     <script th:src="@{/js/editor.js}"></script>

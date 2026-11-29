@@ -4,7 +4,6 @@ VALUES ('Administrador', 'admin', '123456');
 INSERT IGNORE INTO users (name, username, password)
 VALUES ('Andreu Martorell', 'Andreu', '654321');
 
--- Dibuix de prova per comprovar la càrrega de figures i punts.
 INSERT INTO drawings (id, parent_id, version_number, name, owner_username, canvas_width, canvas_height)
 VALUES ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 1,
         'Dibuix de prova', 'admin', 800, 500)
@@ -16,8 +15,6 @@ ON DUPLICATE KEY UPDATE
     canvas_width = VALUES(canvas_width),
     canvas_height = VALUES(canvas_height);
 
--- Reemplaça les figures del dibuix de prova perquè cada inici de Docker
--- el deixi exactament amb les dades d'aquest fitxer.
 DELETE FROM figures
 WHERE drawing_id = '00000000-0000-4000-8000-000000000001';
 
