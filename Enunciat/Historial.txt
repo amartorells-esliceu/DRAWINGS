@@ -1,9 +1,6 @@
 HISTORIAL DE VERSIONS DELS DIBUIXOS
 ====================================
 
-ESTAT ACTUAL
-------------
-
 1. Mostrar les versions a l’editor (PENDENT)
 --------------------------------------------
 
@@ -16,58 +13,24 @@ l’editor: només usuaris autenticats i amb la mateixa visibilitat dels dibuixo
 ----------------------------------------
 
 A `editor.html`, afegeix una llista o selector de versions amb el número (`v1`,
-`v2`, ...) i la data, marcant quina està oberta. Es poden mostrar com a enllaços
-a `/drawings/editor?id=<id-de-versió>`; la ruta existent ja carrega aquella
-versió i les seves figures.
+`v2`, ...) i la data, marcant quina està oberta. Es mostraran com a enllaços
+directes a `/drawings/editor?id=<id-de-versió>`; la ruta existent ja carrega
+aquella versió i les seves figures.
 
-Per carregar una versió sense recarregar la pàgina, cal afegir una ruta de
-lectura al controlador i el codi a `editor.js` que actualitzi les figures,
-dimensions, nom i l’ID de versió del formulari. En desar després, el servei ha
-de crear la següent versió de la mateixa família, sense sobreescriure
-l’anterior.
-
-3. Conservar la família en desar des d’una versió antiga (COMPLETAT)
---------------------------------------------------------------------
-
-`DrawingService.updateDrawing(...)` recupera el `parentId` de la versió oberta,
-calcula el següent `version_number` i desa una nova fila. Per tant, obrir una
-versió anterior i desar-la crea una versió nova de la mateixa família, sense
-modificar les versions prèvies.
-
-4. Mostrar només l’última versió al llistat general (COMPLETAT)
--------------------------------------------------------------
-
-`findByUsername(...)` i `findAllExceptUsername(...)` de `DrawingRepoImpl.java`
-filtren les versions antigues amb `NOT EXISTS`, de manera que el llistat general
-mostra només la versió més recent de cada `parent_id`. Les versions anteriors
-es consultaran des de l’editor.
-
-5. Definir l’eliminació d’un dibuix amb versions (PENDENT)
+3. Definir l’eliminació d’un dibuix amb versions (PENDENT)
 ---------------------------------------------------------
 
 El botó «Eliminar» de `history.html` envia l’ID de la versió que apareix al
 llistat. Actualment, `DrawingService.deleteDrawing(...)` i
-`DrawingRepoImpl.deleteByIdAndUsername(...)` eliminen només aquella fila. Si
-s’elimina l’última versió, una versió anterior pot tornar a aparèixer al
-llistat general. Cal decidir si eliminar un dibuix ha d’esborrar tota la
-família (`parent_id`) o només la versió seleccionada, i implementar el
-comportament triat.
+`DrawingRepoImpl.deleteByIdAndUsername(...)` eliminen només aquella fila, la qual
+cosa faria que reaparegués una versió anterior al llistat general. Cal modificar
+l’eliminació perquè esborri tota la família (`parent_id`) d’aquell dibuix i
+usuari.
 
-6. Evitar números de versió duplicats amb desaments simultanis (PENDENT)
-------------------------------------------------------------------------
+4. Definir quan es crea una versió (DUBTE / DECISIÓ PENDENT)
+------------------------------------------------------------
 
-`editor.js` pot enviar diverses peticions de desament sense esperar que acabin.
-Mentrestant, `DrawingService.updateDrawing(...)` calcula el número nou llegint
-el màxim existent. Dues peticions simultànies poden llegir el mateix màxim i
-crear el mateix `version_number`. Cal serialitzar els desaments o protegir el
-càlcul i la inserció al backend; també es recomana una restricció única sobre
-`(parent_id, version_number)` a `database/schema.sql` i gestionar el conflicte.
-
-7. Definir quan es crea una versió (PENDENT DE DECISIÓ)
-------------------------------------------------------
-
-Actualment cada autosave de `editor.js` crea una versió nova. Cal decidir si
-aquest comportament és intencionat o si l’historial ha de crear versions només
-amb desaments explícits o punts de control. Si es manté l’autosave, es pot
-considerar agrupar canvis amb una cua o un debounce per evitar versions
-excessives.
+Actualment cada autosave de `editor.js` crea una versió nova (un traç o moviment
+genera una versió). Queda pendent de decidir si mantenim aquest comportament
+automàtic tal com està o si canviem perquè només es creïn versions amb desaments
+manuals/explícits un cop vegem com queda la llista de versions a l’editor.
