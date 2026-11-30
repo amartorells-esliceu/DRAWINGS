@@ -58,18 +58,32 @@
         />
       </div>
       <div class="control-actions">
-        <button id="btnSave" type="submit">💾 Guardar ara</button>
-        <button id="btnUndo" type="button">↩️ Desfer</button>
-        <button id="btnRedo" type="button">↪️ Refer</button>
-        <span id="saveStatus"></span>
+        <div class="action-group panel-toggle-actions">
+          <button id="btnToggleTools" class="panel-toggle" type="button" data-panel-label="Eines" aria-controls="toolsPanel" aria-expanded="true" aria-pressed="true">
+            Eines: visibles
+          </button>
+          <button id="btnToggleFigures" class="panel-toggle" type="button" data-panel-label="Figures" aria-controls="figuresPanel" aria-expanded="false" aria-pressed="false">
+            Figures: ocultes
+          </button>
+          <button id="btnToggleVersions" class="panel-toggle" type="button" data-panel-label="Versions" aria-controls="versionPanel" aria-expanded="false" aria-pressed="false">
+            Versions: ocultes
+          </button>
+        </div>
+        <span class="panel-toggle-separator" aria-hidden="true">|</span>
+        <div class="action-group history-actions">
+          <button id="btnSave" type="submit">💾 Guardar ara</button>
+          <button id="btnUndo" type="button">↩️ Desfer</button>
+          <button id="btnRedo" type="button">↪️ Refer</button>
+          <span id="saveStatus"></span>
+        </div>
       </div>
     </form>
 
     <hr />
 
     <div class="editor-layout">
-      <details class="sidebar" open th:if="${canEdit}">
-        <summary>Eines i opcions</summary>
+      <section class="sidebar" id="toolsPanel" th:if="${canEdit}">
+        <h3 class="panel-title">Eines i opcions</h3>
         <h3>Afegir figura</h3>
         <div class="tool-buttons">
           <button id="btnAddCircle">🔵 Cercle</button>
@@ -99,7 +113,7 @@
         <button id="btnDeleteAll" type="button" style="color: red">
           🗑️ Esborrar-ho tot
         </button>
-      </details>
+      </section>
 
       <main class="canvas-wrap">
         <p th:if="${!canEdit}">Aquest dibuix és només de lectura.</p>
@@ -110,17 +124,16 @@
         ></canvas>
       </main>
 
-      <details class="figure-panel" open>
-        <summary>Figures</summary>
+      <section class="figure-panel panel-hidden" id="figuresPanel">
+        <h3 class="panel-title">Figures</h3>
         <ul id="figureList" class="figure-list"></ul>
-      </details>
+      </section>
 
-      <details
-        class="version-panel"
+      <section
+        class="version-panel panel-hidden"
         id="versionPanel"
-        open
       >
-        <summary>Versions del dibuix</summary>
+        <h3 class="panel-title">Versions del dibuix</h3>
         <ul id="versionList" class="version-list">
           <li th:each="version : ${versions}">
             <a
@@ -138,26 +151,11 @@
             </a>
           </li>
         </ul>
-      </details>
+      </section>
     </div>
 
     <script th:inline="javascript">
       const initialFigures = [[${drawing != null ? drawing.figures : null}]];
-    </script>
-
-    <script>
-      const compactLayout = window.matchMedia("(max-width: 900px)");
-      const editorPanels = document.querySelectorAll(".sidebar, .figure-panel");
-      const updateEditorPanels = (isCompact) => {
-        editorPanels.forEach((panel) => {
-          panel.open = !isCompact;
-        });
-      };
-
-      updateEditorPanels(compactLayout.matches);
-      compactLayout.addEventListener("change", (event) => {
-        updateEditorPanels(event.matches);
-      });
     </script>
 
     <script th:src="@{/js/editor.js}"></script>

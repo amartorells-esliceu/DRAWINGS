@@ -89,9 +89,14 @@ function redoDrawing() {
 
 function getMousePos(event) {
   const rect = canvas.getBoundingClientRect();
+  const scale = Math.min(rect.width / canvas.width, rect.height / canvas.height);
+  const renderedWidth = canvas.width * scale;
+  const renderedHeight = canvas.height * scale;
+  const offsetX = (rect.width - renderedWidth) / 2;
+  const offsetY = (rect.height - renderedHeight) / 2;
   return {
-    x: Math.round((event.clientX - rect.left) * (canvas.width / rect.width)),
-    y: Math.round((event.clientY - rect.top) * (canvas.height / rect.height)),
+    x: Math.round((event.clientX - rect.left - offsetX) / scale),
+    y: Math.round((event.clientY - rect.top - offsetY) / scale),
   };
 }
 
@@ -294,6 +299,32 @@ function addVersionToHistory(drawing) {
   versionList.prepend(item);
   versionPanel.open = true;
 }
+
+function configurePanelToggle(buttonId, panelId) {
+  const button = document.getElementById(buttonId);
+  const panel = document.getElementById(panelId);
+  if (!button || !panel) return;
+
+  const label = button.dataset.panelLabel || button.textContent.trim();
+
+  function updatePanelToggle(isHidden) {
+    button.textContent = `${label}: ${isHidden ? "ocultes" : "visibles"}`;
+    button.setAttribute("aria-expanded", String(!isHidden));
+    button.setAttribute("aria-pressed", String(!isHidden));
+    button.classList.toggle("panel-toggle-hidden", isHidden);
+  }
+
+  updatePanelToggle(panel.classList.contains("panel-hidden"));
+
+  button.addEventListener("click", function () {
+    const isHidden = panel.classList.toggle("panel-hidden");
+    updatePanelToggle(isHidden);
+  });
+}
+
+configurePanelToggle("btnToggleTools", "toolsPanel");
+configurePanelToggle("btnToggleFigures", "figuresPanel");
+configurePanelToggle("btnToggleVersions", "versionPanel");
 
 async function saveDrawing() {
   if (!form) return;
