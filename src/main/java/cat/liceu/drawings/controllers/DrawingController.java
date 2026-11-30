@@ -40,6 +40,7 @@ public class DrawingController {
             }
 
             model.addAttribute("drawing", drawing);
+            model.addAttribute("versions", drawingService.getVersionHistory(id));
             model.addAttribute("canEdit", username.equals(drawing.getOwnerUsername()));
         }
 

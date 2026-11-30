@@ -251,6 +251,50 @@ function renderFigureList() {
   }
 }
 
+function formatVersionDate(updatedAt) {
+  if (!updatedAt) return "Ara";
+
+  const date = new Date(updatedAt);
+  if (Number.isNaN(date.getTime())) return updatedAt;
+
+  return new Intl.DateTimeFormat("ca-ES", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function addVersionToHistory(drawing) {
+  if (!drawing || !drawing.id || !drawing.versionNumber) return;
+
+  const versionPanel = document.getElementById("versionPanel");
+  const versionList = document.getElementById("versionList");
+  if (!versionPanel || !versionList) return;
+
+  versionList.querySelectorAll("a.current").forEach((link) => {
+    link.classList.remove("current");
+    link.removeAttribute("aria-current");
+  });
+
+  const item = document.createElement("li");
+  const link = document.createElement("a");
+  link.href = "/drawings/editor?id=" + encodeURIComponent(drawing.id);
+  link.className = "current";
+  link.setAttribute("aria-current", "page");
+
+  const number = document.createElement("span");
+  number.className = "version-number";
+  number.textContent = "v" + drawing.versionNumber;
+
+  const date = document.createElement("time");
+  date.dateTime = drawing.updatedAt || "";
+  date.textContent = formatVersionDate(drawing.updatedAt);
+
+  link.append(number, date);
+  item.appendChild(link);
+  versionList.prepend(item);
+  versionPanel.open = true;
+}
+
 async function saveDrawing() {
   if (!form) return;
 
@@ -274,6 +318,7 @@ async function saveDrawing() {
 
   if (response.ok) {
     const data = await response.json();
+    addVersionToHistory(data);
     form.inputDrawingId.value = data.id;
     if (form.inputName.value === "") {
       form.inputName.value = data.name;

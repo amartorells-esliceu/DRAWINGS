@@ -85,19 +85,28 @@ public class DrawingRepoImpl implements DrawingRepo {
     @Override
     public void deleteByIdAndUsername(String id, String username) {
         if (id == null || username == null) return;
-        jdbcTemplate.update("DELETE FROM drawings WHERE id = ? AND owner_username = ?", id, username);
+
+        jdbcTemplate.update(
+                "DELETE FROM drawings " +
+                        "WHERE owner_username = ? " +
+                        "AND parent_id = (" +
+                        "    SELECT parent_id FROM (" +
+                        "        SELECT parent_id FROM drawings WHERE id = ? AND owner_username = ?" +
+                        "    ) AS tmp" +
+                        ")",
+                username, id, username
+        );
     }
 
     @Override
     public int findMaxVersionByParentId(String parentId) {
         Integer max = jdbcTemplate.queryForObject(
                 "SELECT MAX(version_number) FROM drawings WHERE parent_id = ?",
-                Integer.class,
-                parentId
+                Integer.class, parentId
         );
-        if (max == null) {
-            return 0;
-        }
+
+        if (max == null) return 0;
+
         return max;
     }
 
@@ -106,8 +115,7 @@ public class DrawingRepoImpl implements DrawingRepo {
         if (parentId == null) return List.of();
         return jdbcTemplate.query(
                 "SELECT * FROM drawings WHERE parent_id = ? ORDER BY version_number DESC",
-                (rs, rowNum) -> mapDrawing(rs),
-                parentId
+                (rs, rowNum) -> mapDrawing(rs), parentId
         );
     }
 

@@ -102,6 +102,7 @@ public class DrawingService {
         return loadFigures(drawingRepo.findById(id));
     }
 
+    @Transactional
     public void deleteDrawing(String id, String username) {
         Drawing drawing = drawingRepo.findById(id);
         if (drawing != null && username.equals(drawing.getOwnerUsername())) {

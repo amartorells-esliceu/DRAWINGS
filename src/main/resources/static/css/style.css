@@ -143,9 +143,71 @@ body > hr {
   display: none;
 }
 
+.version-panel {
+  align-self: stretch;
+}
+
+.version-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.version-list li {
+  min-width: 0;
+}
+
+.version-list a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  padding: 7px 10px;
+  border: 1px solid #d8e0eb;
+  border-radius: 7px;
+  color: #1769aa;
+  text-decoration: none;
+  overflow: visible;
+}
+
+.version-list a time {
+  max-width: 100%;
+  min-width: 0;
+  font-size: 0.78rem;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.version-list a .version-number {
+  display: block;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: none;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+
+.version-list a.current {
+  border-color: #1769aa;
+  background: #dbeafe;
+  color: #123b5d;
+  font-weight: 700;
+}
+
 .editor-layout {
   display: grid;
-  grid-template-columns: minmax(155px, 190px) minmax(0, 1fr) minmax(155px, 190px);
+  grid-template-columns: minmax(155px, 180px) minmax(0, 1fr) minmax(155px, 180px) minmax(155px, 180px);
   align-items: stretch;
   gap: 12px;
   flex: 1 1 0;
@@ -153,19 +215,21 @@ body > hr {
 }
 
 .sidebar,
-.figure-panel {
+.figure-panel,
+.version-panel {
   min-width: 0;
   padding: 12px;
   border: 1px solid #d8e0eb;
   border-radius: 10px;
   background: #fff;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .sidebar {
   display: grid;
   align-content: start;
-  gap: 10px;
+  gap: 13px;
 }
 
 .tool-buttons {
@@ -184,8 +248,16 @@ body > hr {
 .sidebar-field {
   display: grid;
   gap: 4px;
-  margin-top: 3px;
+  margin-top: 5px;
   font-size: 0.82rem;
+}
+
+.tool-buttons + .sidebar-field {
+  margin-top: 9px;
+}
+
+.sidebar-field + .sidebar-field {
+  margin-top: 9px;
 }
 
 .sidebar-field input[type="color"] {
@@ -205,6 +277,14 @@ body > hr {
   width: 100%;
   min-width: 0;
   min-height: 40px;
+}
+
+#btnDeleteSelected {
+  margin-top: 6px;
+}
+
+.sidebar > button + button {
+  margin-top: 6px;
 }
 
 .tool-buttons button {
@@ -248,6 +328,11 @@ body > hr {
 
 .figure-panel {
   align-content: start;
+}
+
+.figure-panel > summary,
+.version-panel > summary {
+  margin-bottom: 10px;
 }
 
 .figure-list {
@@ -298,23 +383,28 @@ body > hr {
   }
 
   .sidebar,
-  .figure-panel {
-    overflow: visible;
+  .figure-panel,
+  .version-panel {
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   .sidebar:not([open]) > :not(summary),
-  .figure-panel:not([open]) > :not(summary) {
+  .figure-panel:not([open]) > :not(summary),
+  .version-panel:not([open]) > :not(summary) {
     display: none;
   }
 
   .sidebar > summary,
-  .figure-panel > summary {
+  .figure-panel > summary,
+  .version-panel > summary {
     cursor: pointer;
     font-weight: 650;
   }
 
   .sidebar:not([open]),
-  .figure-panel:not([open]) {
+  .figure-panel:not([open]),
+  .version-panel:not([open]) {
     padding: 11px 13px;
   }
 

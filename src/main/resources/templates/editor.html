@@ -114,6 +114,31 @@
         <summary>Figures</summary>
         <ul id="figureList" class="figure-list"></ul>
       </details>
+
+      <details
+        class="version-panel"
+        id="versionPanel"
+        open
+      >
+        <summary>Versions del dibuix</summary>
+        <ul id="versionList" class="version-list">
+          <li th:each="version : ${versions}">
+            <a
+              th:href="@{/drawings/editor(id=${version.id})}"
+              th:classappend="${version.id == drawing.id ? ' current' : ''}"
+              th:attr="aria-current=${version.id == drawing.id ? 'page' : null}"
+            >
+              <span class="version-number" th:text="|v${version.versionNumber}|"
+                >v1</span
+              >
+              <time
+                th:datetime="${version.updatedAt}"
+                th:text="${#temporals.format(version.updatedAt, 'dd/MM/yyyy HH:mm')}"
+              >01/01/2025 12:00</time>
+            </a>
+          </li>
+        </ul>
+      </details>
     </div>
 
     <script th:inline="javascript">
