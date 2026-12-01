@@ -8,17 +8,18 @@
   </head>
   <body class="history-page">
     <header>
-      <h1>Historial de dibuixos</h1>
+      <h2>Historial de dibuixos</h2>
       <p>
         Usuari: <strong th:text="${username}"></strong> |
-        <a th:href="@{/drawings/editor}">Nou dibuix</a> |
+        <a class="button" th:href="@{/drawings/editor}">Nou dibuix</a> |
+        <a class="button" th:href="@{/drawings/bin}">Paperera</a> |
         <a th:href="@{/logout}">Tancar sessió</a>
       </p>
     </header>
 
-    <section>
-      <h2>Els meus dibuixos</h2>
-      <p th:if="${#lists.isEmpty(myDrawings)}">
+    <section class="history-panel">
+      <h3>Els meus dibuixos</h3>
+      <p class="empty-message" th:if="${#lists.isEmpty(myDrawings)}">
         Encara no has desat cap dibuix.
       </p>
       <ul class="drawing-list">
@@ -29,17 +30,21 @@
           ></span>
           <span>Creat: <span th:text="${drawing.createdAt}"></span></span>
           <span>Modificat: <span th:text="${drawing.updatedAt}"></span></span>
-          <a th:href="@{/drawings/editor(id=${drawing.id})}">Editar</a>
-          <form th:action="@{/drawings/delete}" method="post">
+          <a class="button" th:href="@{/drawings/editor(id=${drawing.id})}">Editar</a>
+          <form
+            th:action="@{/drawings/delete}"
+            method="post"
+            onsubmit="return confirm('Vols moure aquest dibuix a la paperera?')"
+          >
             <input type="hidden" name="id" th:value="${drawing.id}" />
-            <button type="submit">Eliminar</button>
+            <button type="submit">Moure a la paperera</button>
           </form>
         </li>
       </ul>
     </section>
 
-    <section>
-      <h2>Dibuixos de la resta</h2>
+    <section class="history-panel">
+      <h3>Dibuixos de la resta</h3>
       <p th:if="${#lists.isEmpty(othersDrawings)}">
         No hi ha dibuixos d'altres usuaris.
       </p>
@@ -52,7 +57,7 @@
           ></span>
           <span>Creat: <span th:text="${drawing.createdAt}"></span></span>
           <span>Modificat: <span th:text="${drawing.updatedAt}"></span></span>
-          <a th:href="@{/drawings/editor(id=${drawing.id})}">Veure</a>
+          <a class="button" th:href="@{/drawings/editor(id=${drawing.id})}">Veure</a>
         </li>
       </ul>
     </section>

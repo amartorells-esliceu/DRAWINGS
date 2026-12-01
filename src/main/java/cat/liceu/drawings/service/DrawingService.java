@@ -28,10 +28,7 @@ public class DrawingService {
 
         String validName = resolveDrawingName(name);
 
-        List<GeometricFigure> safeFigures = figures;
-        if (safeFigures == null) {
-            safeFigures = List.of();
-        }
+        List<GeometricFigure> safeFigures = resolveFigures(figures);
 
         if (id == null || id.isEmpty()) {
             return createDrawing(validName, username, safeFigures, width, height);
@@ -56,6 +53,13 @@ public class DrawingService {
         return name;
     }
 
+    private List<GeometricFigure> resolveFigures(List<GeometricFigure> figures) {
+        if (figures == null) {
+            return List.of();
+        }
+        return figures;
+    }
+
     private Drawing createDrawing(String name, String username, List<GeometricFigure> figures,
                                   int width, int height) {
         String newId = UUID.randomUUID().toString();
@@ -65,11 +69,7 @@ public class DrawingService {
     private Drawing updateDrawing(String id, String name, String username, List<GeometricFigure> figures,
                                   int width, int height) {
 
-        Drawing existing = drawingRepo.findById(id);
-
-        if (existing == null || !username.equals(existing.getOwnerUsername())) {
-            throw new IllegalArgumentException("No es pot editar aquest dibuix");
-        }
+        Drawing existing = getOwnedDrawing(id, username, "No es pot editar aquest dibuix");
 
         String parentId = existing.getParentId();
         int nextVersion = drawingRepo.findMaxVersionByParentId(parentId) + 1;
@@ -104,10 +104,45 @@ public class DrawingService {
 
     @Transactional
     public void deleteDrawing(String id, String username) {
-        Drawing drawing = drawingRepo.findById(id);
-        if (drawing != null && username.equals(drawing.getOwnerUsername())) {
-            drawingRepo.deleteByIdAndUsername(id, username);
+        getOwnedDrawing(id, username, "No es pot eliminar aquest dibuix");
+        drawingRepo.moveToTrashByIdAndUsername(id, username);
+    }
+
+    public List<Drawing> getTrashDrawings(String username) {
+        return loadFigures(drawingRepo.findTrashByUsername(username));
+    }
+
+    @Transactional
+    public void restoreDrawing(String id, String username) {
+        getTrashedOwnedDrawing(id, username, "No es pot restaurar aquest dibuix");
+        drawingRepo.restoreByIdAndUsername(id, username);
+    }
+
+    @Transactional
+    public void deletePermanently(String id, String username) {
+        getTrashedOwnedDrawing(id, username, "No es pot eliminar definitivament aquest dibuix");
+        drawingRepo.deletePermanentlyByIdAndUsername(id, username);
+    }
+
+    private Drawing getOwnedDrawing(String id, String username, String errorMessage) {
+        if (id == null || username == null) {
+            throw new IllegalArgumentException(errorMessage);
         }
+
+        Drawing existing = drawingRepo.findById(id);
+        if (existing == null || !username.equals(existing.getOwnerUsername())) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+
+        return existing;
+    }
+
+    private Drawing getTrashedOwnedDrawing(String id, String username, String errorMessage) {
+        Drawing existing = getOwnedDrawing(id, username, errorMessage);
+        if (!existing.isInTrash()) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+        return existing;
     }
 
     private Drawing loadFigures(Drawing drawing) {

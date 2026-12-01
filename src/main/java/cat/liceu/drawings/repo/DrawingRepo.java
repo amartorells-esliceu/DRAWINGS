@@ -8,7 +8,10 @@ public interface DrawingRepo {
     Drawing findById(String id);
     List<Drawing> findByUsername(String username);
     List<Drawing> findAllExceptUsername(String username);
-    void deleteByIdAndUsername(String id, String username);
+    List<Drawing> findTrashByUsername(String username);
+    void moveToTrashByIdAndUsername(String id, String username);
+    void restoreByIdAndUsername(String id, String username);
+    void deletePermanentlyByIdAndUsername(String id, String username);
     int findMaxVersionByParentId(String parentId);
     List<Drawing> findVersionsByParentId(String parentId);
 }

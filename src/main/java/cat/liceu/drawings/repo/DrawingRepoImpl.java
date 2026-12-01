@@ -56,6 +56,7 @@ public class DrawingRepoImpl implements DrawingRepo {
         return jdbcTemplate.query(
                 "SELECT d.* FROM drawings d " +
                         "WHERE d.owner_username = ? " +
+                        "AND d.in_trash = FALSE " +
                         "AND NOT EXISTS (" +
                         "    SELECT 1 FROM drawings d2 " +
                         "    WHERE d2.parent_id = d.parent_id " +
@@ -72,6 +73,7 @@ public class DrawingRepoImpl implements DrawingRepo {
         return jdbcTemplate.query(
                 "SELECT d.* FROM drawings d " +
                         "WHERE d.owner_username <> ? " +
+                        "AND d.in_trash = FALSE " +
                         "AND NOT EXISTS (" +
                         "    SELECT 1 FROM drawings d2 " +
                         "    WHERE d2.parent_id = d.parent_id " +
@@ -83,7 +85,56 @@ public class DrawingRepoImpl implements DrawingRepo {
     }
 
     @Override
-    public void deleteByIdAndUsername(String id, String username) {
+    public List<Drawing> findTrashByUsername(String username) {
+        if (username == null) return List.of();
+        return jdbcTemplate.query(
+                "SELECT d.* FROM drawings d " +
+                        "WHERE d.owner_username = ? " +
+                        "AND d.in_trash = TRUE " +
+                        "AND NOT EXISTS (" +
+                        "    SELECT 1 FROM drawings d2 " +
+                        "    WHERE d2.parent_id = d.parent_id " +
+                        "    AND d2.version_number > d.version_number" +
+                        ") " +
+                        "ORDER BY d.updated_at DESC",
+                (rs, rowNum) -> mapDrawing(rs), username
+        );
+    }
+
+    @Override
+    public void moveToTrashByIdAndUsername(String id, String username) {
+        if (id == null || username == null) return;
+
+        jdbcTemplate.update(
+                "UPDATE drawings SET in_trash = TRUE " +
+                        "WHERE owner_username = ? " +
+                        "AND parent_id = (" +
+                        "    SELECT parent_id FROM (" +
+                        "        SELECT parent_id FROM drawings WHERE id = ? AND owner_username = ?" +
+                        "    ) AS tmp" +
+                        ")",
+                username, id, username
+        );
+    }
+
+    @Override
+    public void restoreByIdAndUsername(String id, String username) {
+        if (id == null || username == null) return;
+
+        jdbcTemplate.update(
+                "UPDATE drawings SET in_trash = FALSE " +
+                        "WHERE owner_username = ? " +
+                        "AND parent_id = (" +
+                        "    SELECT parent_id FROM (" +
+                        "        SELECT parent_id FROM drawings WHERE id = ? AND owner_username = ?" +
+                        "    ) AS tmp" +
+                        ")",
+                username, id, username
+        );
+    }
+
+    @Override
+    public void deletePermanentlyByIdAndUsername(String id, String username) {
         if (id == null || username == null) return;
 
         jdbcTemplate.update(
@@ -132,6 +183,7 @@ public class DrawingRepoImpl implements DrawingRepo {
         d.setVersionNumber(rs.getInt("version_number"));
         d.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         d.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
+        d.setInTrash(rs.getBoolean("in_trash"));
         return d;
     }
 }

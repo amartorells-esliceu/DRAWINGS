@@ -15,6 +15,7 @@ public class Drawing {
     private int height = 500;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private boolean inTrash;
 
     public Drawing() {
     }
@@ -99,5 +100,13 @@ public class Drawing {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public boolean isInTrash() {
+        return inTrash;
+    }
+
+    public void setInTrash(boolean inTrash) {
+        this.inTrash = inTrash;
     }
 }

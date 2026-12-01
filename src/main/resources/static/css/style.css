@@ -450,6 +450,7 @@ body > hr {
 }
 
 .drawing-list {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -465,6 +466,16 @@ body > hr {
 
 .drawing-list form {
   margin: 0;
+}
+
+.drawing-list .permanent-delete-button {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.drawing-list .permanent-delete-button:hover {
+  border-color: #fca5a5;
+  background: #fef2f2;
 }
 
 @media (max-width: 900px) {
@@ -641,40 +652,39 @@ body > hr {
 }
 
 .history-page {
-  display: block;
-  width: auto;
-  max-width: 1000px;
-  height: auto;
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: 24px 16px;
-  overflow: auto;
+  overflow-y: auto;
 }
 
-.history-page header {
-  display: block;
+.history-panel {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d8e0eb;
+  border-radius: 10px;
+  background: #fff;
 }
 
-.history-page header h1 {
-  margin: 0.67em 0;
-  font-size: 2em;
+.history-panel h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
 }
 
-.history-page header p {
-  display: block;
-  margin: 1em 0;
+.history-panel > p {
+  margin: 0;
 }
 
-.history-page section {
-  margin: 20px 0;
+.history-panel > .bin-note {
+  margin-bottom: 10px;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.is-hidden {
+  display: none !important;
 }
 
 @media (max-width: 560px) {
-  .history-page {
-    padding: 20px 12px;
-  }
-
-  .history-page header p {
-    display: block;
+  .history-panel {
+    padding: 9px;
   }
 }

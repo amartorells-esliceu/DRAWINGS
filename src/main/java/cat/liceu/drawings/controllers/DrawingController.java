@@ -47,6 +47,20 @@ public class DrawingController {
         return "editor";
     }
 
+    @GetMapping("/bin")
+    public String bin(HttpSession session, Model model) {
+
+        String username = getUsername(session);
+
+        if (username == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("username", username);
+        model.addAttribute("trashDrawings", drawingService.getTrashDrawings(username));
+        return "bin";
+    }
+
     @PostMapping("/save")
     @ResponseBody
     public Drawing saveDrawing(@RequestBody DrawingDTO request, HttpSession session) {
@@ -87,5 +101,33 @@ public class DrawingController {
         drawingService.deleteDrawing(id, username);
 
         return "redirect:/drawings/history";
+    }
+
+    @PostMapping("/restore")
+    public String restoreDrawing(@RequestParam String id, HttpSession session) {
+
+        String username = getUsername(session);
+
+        if (username == null) {
+            return "redirect:/login";
+        }
+
+        drawingService.restoreDrawing(id, username);
+
+        return "redirect:/drawings/bin";
+    }
+
+    @PostMapping("/delete-permanently")
+    public String deletePermanently(@RequestParam String id, HttpSession session) {
+
+        String username = getUsername(session);
+
+        if (username == null) {
+            return "redirect:/login";
+        }
+
+        drawingService.deletePermanently(id, username);
+
+        return "redirect:/drawings/bin";
     }
 }
