@@ -31,6 +31,36 @@ public class FigureRepoImpl implements FigureRepo {
         }
     }
 
+    @Override
+    public void copyFromLatestVersion(String sourceDrawingId, String targetDrawingId) {
+        if (sourceDrawingId == null || targetDrawingId == null) {
+            return;
+        }
+
+        List<String> latestVersionIds = jdbcTemplate.query(
+                """
+                SELECT latest.id
+                FROM drawings latest
+                WHERE latest.parent_id = (
+                    SELECT parent_id FROM drawings WHERE id = ?
+                )
+                  AND latest.in_trash = FALSE
+                  AND latest.version_number = (
+                      SELECT MAX(current_version.version_number)
+                      FROM drawings current_version
+                      WHERE current_version.parent_id = latest.parent_id
+                        AND current_version.in_trash = FALSE
+                  )
+                """,
+                (rs, rowNumber) -> rs.getString("id"), sourceDrawingId
+        );
+        if (latestVersionIds.isEmpty()) {
+            return;
+        }
+
+        saveAll(targetDrawingId, findByDrawingId(latestVersionIds.get(0)));
+    }
+
     private String insertFigure(String drawingId, GeometricFigure figure, int orderIndex) {
         String figureId = UUID.randomUUID().toString();
 

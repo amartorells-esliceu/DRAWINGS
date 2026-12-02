@@ -1,29 +1,29 @@
 package cat.liceu.drawings.service;
 
+import cat.liceu.drawings.dto.DrawingShareDTO;
 import cat.liceu.drawings.models.Drawing;
 import cat.liceu.drawings.models.GeometricFigure;
 import cat.liceu.drawings.repo.DrawingRepo;
+import cat.liceu.drawings.repo.DrawingShareRepo;
 import cat.liceu.drawings.repo.FigureRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class DrawingService {
 
-    // TODO: Centralitzar l'autorització del propietari i els permisos de lectura/escriptura
-    // per a totes les versions (parent_id), incloent-hi la càrrega, l'historial, els canvis,
-    // les operacions de paperera i la gestió de comparticions, reservada al propietari.
-
-    // TODO: Afegir operacions per canviar la visibilitat i compartir/revocar l'accés, i copiar
-    // el contingut actual accessible en un dibuix privat nou, amb un historial nou i l'usuari
-    // actual com a propietari.
-
     @Autowired
     private DrawingRepo drawingRepo;
+
+    @Autowired
+    private DrawingShareRepo drawingShareRepo;
 
     @Autowired
     private FigureRepo figureRepo;
@@ -71,27 +71,30 @@ public class DrawingService {
     private Drawing createDrawing(String name, String username, List<GeometricFigure> figures,
                                   int width, int height) {
         String newId = UUID.randomUUID().toString();
-        return persistVersion(newId, newId, 1, name, username, figures, width, height);
+        return persistVersion(newId, newId, 1, name, username, figures, width, height, false);
     }
 
     private Drawing updateDrawing(String id, String name, String username, List<GeometricFigure> figures,
                                   int width, int height) {
 
-        Drawing existing = getOwnedDrawing(id, username, "No es pot editar aquest dibuix");
+        Drawing existing = getWritableDrawing(id, username, "No es pot editar aquest dibuix");
 
         String parentId = existing.getParentId();
         int nextVersion = drawingRepo.findMaxVersionByParentId(parentId) + 1;
         String newVersionId = UUID.randomUUID().toString();
 
-        return persistVersion(newVersionId, parentId, nextVersion, name, username, figures, width, height);
+        return persistVersion(newVersionId, parentId, nextVersion, name, existing.getOwnerUsername(),
+                figures, width, height, existing.isPublic());
     }
 
     private Drawing persistVersion(String id, String parentId, int versionNumber, String name,
-                                   String username, List<GeometricFigure> figures, int width, int height) {
+                                   String username, List<GeometricFigure> figures, int width, int height,
+                                   boolean isPublic) {
 
         Drawing drawing = new Drawing(id, name, username, figures, width, height);
         drawing.setParentId(parentId);
         drawing.setVersionNumber(versionNumber);
+        drawing.setPublic(isPublic);
 
         drawingRepo.save(drawing);
         figureRepo.saveAll(id, figures);
@@ -106,14 +109,26 @@ public class DrawingService {
         return loadFigures(drawingRepo.findAllExceptUsername(username));
     }
 
-    public Drawing getDrawingById(String id) {
+    public Map<String, List<DrawingShareDTO>> getSharedUsersByOwner(String ownerUsername) {
+        return drawingShareRepo.findSharesByOwnerUsername(ownerUsername).stream()
+                .collect(Collectors.groupingBy(DrawingShareDTO::getParentId));
+    }
+
+    public Drawing getDrawingById(String id, String username) {
+        if (!drawingShareRepo.canRead(id, username)) {
+            return null;
+        }
         return loadFigures(drawingRepo.findById(id));
+    }
+
+    public boolean canEdit(String id, String username) {
+        return drawingShareRepo.canWrite(id, username);
     }
 
     @Transactional
     public void deleteDrawing(String id, String username) {
-        getOwnedDrawing(id, username, "No es pot eliminar aquest dibuix");
-        drawingRepo.moveToTrashByIdAndUsername(id, username);
+        Drawing drawing = getWritableDrawing(id, username, "No es pot eliminar aquest dibuix");
+        drawingRepo.moveToTrashByIdAndUsername(id, drawing.getOwnerUsername());
     }
 
     public List<Drawing> getTrashDrawings(String username) {
@@ -130,6 +145,71 @@ public class DrawingService {
     public void deletePermanently(String id, String username) {
         getTrashedOwnedDrawing(id, username, "No es pot eliminar definitivament aquest dibuix");
         drawingRepo.deletePermanentlyByIdAndUsername(id, username);
+    }
+
+    @Transactional
+    public void setVisibility(String id, String username, boolean isPublic) {
+        getActiveOwnedDrawing(id, username, "Només el propietari pot canviar la visibilitat");
+        drawingRepo.setVisibility(id, username, isPublic);
+    }
+
+    @Transactional
+    public void shareDrawing(String id, String ownerUsername, String username, String permission) {
+        getActiveOwnedDrawing(id, ownerUsername, "Només el propietari pot compartir aquest dibuix");
+        validateShareTarget(ownerUsername, username);
+
+        String normalizedPermission = permission == null ? "" : permission.trim().toUpperCase(Locale.ROOT);
+        if (!"READ".equals(normalizedPermission) && !"WRITE".equals(normalizedPermission)) {
+            throw new IllegalArgumentException("El permís ha de ser READ o WRITE");
+        }
+        drawingShareRepo.shareWithUser(id, ownerUsername, username, normalizedPermission);
+    }
+
+    @Transactional
+    public void revokeShare(String id, String ownerUsername, String username) {
+        getActiveOwnedDrawing(id, ownerUsername, "Només el propietari pot revocar l'accés");
+        validateShareTarget(ownerUsername, username);
+        drawingShareRepo.revokeShare(id, ownerUsername, username);
+    }
+
+    @Transactional
+    public Drawing copyDrawing(String id, String username) {
+        if (username == null || username.isBlank() || !drawingShareRepo.canRead(id, username)) {
+            throw new IllegalArgumentException("No es pot copiar aquest dibuix");
+        }
+
+        String copyId = UUID.randomUUID().toString();
+        if (drawingRepo.copyCurrentVersion(id, copyId, username) == 0) {
+            throw new IllegalArgumentException("No es pot copiar aquest dibuix");
+        }
+        figureRepo.copyFromLatestVersion(id, copyId);
+        return loadFigures(drawingRepo.findById(copyId));
+    }
+
+    private void validateShareTarget(String ownerUsername, String username) {
+        if (username == null || username.isBlank() || username.equals(ownerUsername)) {
+            throw new IllegalArgumentException("Indica un altre usuari per compartir el dibuix");
+        }
+    }
+
+    private Drawing getActiveOwnedDrawing(String id, String username, String errorMessage) {
+        Drawing drawing = getOwnedDrawing(id, username, errorMessage);
+        if (drawing.isInTrash()) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+        return drawing;
+    }
+
+    private Drawing getWritableDrawing(String id, String username, String errorMessage) {
+        if (id == null || username == null || username.isBlank() || !drawingShareRepo.canWrite(id, username)) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+
+        Drawing drawing = drawingRepo.findById(id);
+        if (drawing == null) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+        return drawing;
     }
 
     private Drawing getOwnedDrawing(String id, String username, String errorMessage) {
@@ -167,7 +247,10 @@ public class DrawingService {
         return drawings;
     }
 
-    public List<Drawing> getVersionHistory(String drawingId) {
+    public List<Drawing> getVersionHistory(String drawingId, String username) {
+        if (!drawingShareRepo.canRead(drawingId, username)) {
+            return List.of();
+        }
         Drawing drawing = drawingRepo.findById(drawingId);
         if (drawing == null) {
             return List.of();

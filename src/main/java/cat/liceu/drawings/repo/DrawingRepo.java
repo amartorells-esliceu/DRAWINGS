@@ -4,10 +4,10 @@ import cat.liceu.drawings.models.Drawing;
 import java.util.List;
 
 public interface DrawingRepo {
-    // TODO: Afegir consultes per comprovar permisos, canviar la visibilitat, compartir/revocar
-    // l'accés i copiar les dades de la versió actual.
     void save(Drawing drawing);
     Drawing findById(String id);
+    int setVisibility(String id, String ownerUsername, boolean isPublic);
+    int copyCurrentVersion(String id, String newId, String newOwnerUsername);
     List<Drawing> findByUsername(String username);
     List<Drawing> findAllExceptUsername(String username);
     List<Drawing> findTrashByUsername(String username);

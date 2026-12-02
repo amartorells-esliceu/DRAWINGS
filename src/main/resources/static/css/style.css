@@ -464,6 +464,40 @@ body > hr {
   border-bottom: 1px solid #ddd;
 }
 
+.shared-users {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.shared-user-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shared-user-list li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+}
+
+.permission-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e8eef8;
+  color: #334155;
+  font-size: 0.8rem;
+}
+
 .drawing-list form {
   margin: 0;
 }

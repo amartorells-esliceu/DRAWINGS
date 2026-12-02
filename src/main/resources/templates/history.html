@@ -17,6 +17,9 @@
       </p>
     </header>
 
+    <p class="form-message" role="status" th:if="${message}" th:text="${message}"></p>
+    <p class="form-error" role="alert" th:if="${error}" th:text="${error}"></p>
+
     <section class="history-panel">
       <h3>Els meus dibuixos</h3>
       <p class="empty-message" th:if="${#lists.isEmpty(myDrawings)}">
@@ -27,6 +30,19 @@
           <strong th:text="${drawing.name}"></strong>
           <span class="visibility-badge" th:if="${drawing.public}">Públic</span>
           <span class="visibility-badge is-private" th:unless="${drawing.public}">Privat</span>
+          <div class="shared-users">
+            <strong>Compartit amb:</strong>
+            <span th:unless="${sharedUsersByDrawing.containsKey(drawing.parentId)}">Ningú</span>
+            <ul class="shared-user-list" th:if="${sharedUsersByDrawing.containsKey(drawing.parentId)}">
+              <li th:each="share : ${sharedUsersByDrawing[drawing.parentId]}">
+                <span th:text="${share.username}"></span>
+                <span
+                  class="permission-badge"
+                  th:text="${share.permission == 'READ'} ? 'Lectura' : 'Escriptura'"
+                ></span>
+              </li>
+            </ul>
+          </div>
           <span
             >Figures: <strong th:text="${#lists.size(drawing.figures)}"></strong
           ></span>

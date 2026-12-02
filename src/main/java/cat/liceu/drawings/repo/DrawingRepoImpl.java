@@ -13,9 +13,6 @@ import java.util.List;
 @Repository
 public class DrawingRepoImpl implements DrawingRepo {
 
-    // TODO: Implementar la consulta de permisos i les operacions per compartir/revocar l'accés
-    // a totes les versions amb el mateix parent_id.
-
     private final JdbcTemplate jdbcTemplate;
 
     public DrawingRepoImpl(JdbcTemplate jdbcTemplate) {
@@ -62,6 +59,53 @@ public class DrawingRepoImpl implements DrawingRepo {
         } catch (EmptyResultDataAccessException exception) {
             return null;
         }
+    }
+
+    @Override
+    public int setVisibility(String id, String ownerUsername, boolean isPublic) {
+        if (id == null || ownerUsername == null) return 0;
+        return jdbcTemplate.update(
+                """
+                UPDATE drawings
+                SET is_public = ?
+                WHERE owner_username = ?
+                  AND parent_id = (
+                      SELECT parent_id
+                      FROM (
+                          SELECT parent_id
+                          FROM drawings
+                          WHERE id = ? AND owner_username = ?
+                      ) AS owned_drawing
+                  )
+                """,
+                isPublic, ownerUsername, id, ownerUsername
+        );
+    }
+
+    @Override
+    public int copyCurrentVersion(String id, String newId, String newOwnerUsername) {
+        if (id == null || newId == null || newOwnerUsername == null) return 0;
+        return jdbcTemplate.update(
+                """
+                INSERT INTO drawings (
+                    id, parent_id, version_number, name, owner_username,
+                    canvas_width, canvas_height, is_public
+                )
+                SELECT ?, ?, 1, latest.name, ?, latest.canvas_width, latest.canvas_height, FALSE
+                FROM drawings latest
+                WHERE latest.parent_id = (
+                    SELECT parent_id FROM drawings WHERE id = ?
+                )
+                  AND latest.in_trash = FALSE
+                  AND latest.version_number = (
+                      SELECT MAX(current_version.version_number)
+                      FROM drawings current_version
+                      WHERE current_version.parent_id = latest.parent_id
+                        AND current_version.in_trash = FALSE
+                  )
+                """,
+                newId, newId, newOwnerUsername, id
+        );
     }
 
     @Override
