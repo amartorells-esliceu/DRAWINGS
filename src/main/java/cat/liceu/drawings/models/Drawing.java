@@ -16,6 +16,7 @@ public class Drawing {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private boolean inTrash;
+    private boolean isPublic;
 
     public Drawing() {
     }
@@ -108,5 +109,13 @@ public class Drawing {
 
     public void setInTrash(boolean inTrash) {
         this.inTrash = inTrash;
+    }
+
+    public boolean isPublic() {
+        return isPublic;
+    }
+
+    public void setPublic(boolean isPublic) {
+        this.isPublic = isPublic;
     }
 }

@@ -13,6 +13,9 @@ import java.util.List;
 @Repository
 public class DrawingRepoImpl implements DrawingRepo {
 
+    // TODO: Implementar la consulta de permisos i les operacions per compartir/revocar l'accés
+    // a totes les versions amb el mateix parent_id.
+
     private final JdbcTemplate jdbcTemplate;
 
     public DrawingRepoImpl(JdbcTemplate jdbcTemplate) {
@@ -25,14 +28,25 @@ public class DrawingRepoImpl implements DrawingRepo {
 
         if (existent != null) {
             jdbcTemplate.update(
-                    "UPDATE drawings SET parent_id = ?, version_number = ?, name = ?, owner_username = ?, canvas_width = ?, canvas_height = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    """
+                    UPDATE drawings
+                    SET parent_id = ?, version_number = ?, name = ?, owner_username = ?,
+                        canvas_width = ?, canvas_height = ?, is_public = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                    """,
                     drawing.getParentId(), drawing.getVersionNumber(), drawing.getName(), drawing.getOwnerUsername(),
-                    drawing.getWidth(), drawing.getHeight(), drawing.getId());
+                    drawing.getWidth(), drawing.getHeight(), drawing.isPublic(), drawing.getId());
         } else {
             jdbcTemplate.update(
-                    "INSERT INTO drawings (id, parent_id, version_number, name, owner_username, canvas_width, canvas_height) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    """
+                    INSERT INTO drawings (
+                        id, parent_id, version_number, name, owner_username,
+                        canvas_width, canvas_height, is_public
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
                     drawing.getId(), drawing.getParentId(), drawing.getVersionNumber(), drawing.getName(),
-                    drawing.getOwnerUsername(), drawing.getWidth(), drawing.getHeight());
+                    drawing.getOwnerUsername(), drawing.getWidth(), drawing.getHeight(), drawing.isPublic());
         }
     }
 
@@ -54,15 +68,18 @@ public class DrawingRepoImpl implements DrawingRepo {
     public List<Drawing> findByUsername(String username) {
         if (username == null) return List.of();
         return jdbcTemplate.query(
-                "SELECT d.* FROM drawings d " +
-                        "WHERE d.owner_username = ? " +
-                        "AND d.in_trash = FALSE " +
-                        "AND NOT EXISTS (" +
-                        "    SELECT 1 FROM drawings d2 " +
-                        "    WHERE d2.parent_id = d.parent_id " +
-                        "    AND d2.version_number > d.version_number" +
-                        ") " +
-                        "ORDER BY d.updated_at DESC",
+                """
+                SELECT d.*
+                FROM drawings d
+                WHERE d.owner_username = ?
+                  AND d.in_trash = FALSE
+                  AND d.version_number = (
+                      SELECT MAX(version_number)
+                      FROM drawings
+                      WHERE parent_id = d.parent_id
+                  )
+                ORDER BY d.updated_at DESC
+                """,
                 (rs, rowNum) -> mapDrawing(rs), username
         );
     }
@@ -71,16 +88,25 @@ public class DrawingRepoImpl implements DrawingRepo {
     public List<Drawing> findAllExceptUsername(String username) {
         if (username == null) return List.of();
         return jdbcTemplate.query(
-                "SELECT d.* FROM drawings d " +
-                        "WHERE d.owner_username <> ? " +
-                        "AND d.in_trash = FALSE " +
-                        "AND NOT EXISTS (" +
-                        "    SELECT 1 FROM drawings d2 " +
-                        "    WHERE d2.parent_id = d.parent_id " +
-                        "    AND d2.version_number > d.version_number" +
-                        ") " +
-                        "ORDER BY d.updated_at DESC",
-                (rs, rowNum) -> mapDrawing(rs), username
+                """
+                SELECT d.*
+                FROM drawings d
+                WHERE d.owner_username <> ?
+                  AND (d.is_public = TRUE OR EXISTS (
+                      SELECT 1
+                      FROM drawing_shares ds
+                      WHERE ds.parent_id = d.parent_id
+                        AND ds.username = ?
+                  ))
+                  AND d.in_trash = FALSE
+                  AND d.version_number = (
+                      SELECT MAX(version_number)
+                      FROM drawings
+                      WHERE parent_id = d.parent_id
+                  )
+                ORDER BY d.updated_at DESC
+                """,
+                (rs, rowNum) -> mapDrawing(rs), username, username
         );
     }
 
@@ -88,15 +114,18 @@ public class DrawingRepoImpl implements DrawingRepo {
     public List<Drawing> findTrashByUsername(String username) {
         if (username == null) return List.of();
         return jdbcTemplate.query(
-                "SELECT d.* FROM drawings d " +
-                        "WHERE d.owner_username = ? " +
-                        "AND d.in_trash = TRUE " +
-                        "AND NOT EXISTS (" +
-                        "    SELECT 1 FROM drawings d2 " +
-                        "    WHERE d2.parent_id = d.parent_id " +
-                        "    AND d2.version_number > d.version_number" +
-                        ") " +
-                        "ORDER BY d.updated_at DESC",
+                """
+                SELECT d.*
+                FROM drawings d
+                WHERE d.owner_username = ?
+                  AND d.in_trash = TRUE
+                  AND d.version_number = (
+                      SELECT MAX(version_number)
+                      FROM drawings
+                      WHERE parent_id = d.parent_id
+                  )
+                ORDER BY d.updated_at DESC
+                """,
                 (rs, rowNum) -> mapDrawing(rs), username
         );
     }
@@ -165,7 +194,12 @@ public class DrawingRepoImpl implements DrawingRepo {
     public List<Drawing> findVersionsByParentId(String parentId) {
         if (parentId == null) return List.of();
         return jdbcTemplate.query(
-                "SELECT * FROM drawings WHERE parent_id = ? ORDER BY version_number DESC",
+                """
+                SELECT *
+                FROM drawings
+                WHERE parent_id = ?
+                ORDER BY version_number DESC
+                """,
                 (rs, rowNum) -> mapDrawing(rs), parentId
         );
     }
@@ -184,6 +218,7 @@ public class DrawingRepoImpl implements DrawingRepo {
         d.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
         d.setUpdatedAt(rs.getTimestamp("updated_at").toLocalDateTime());
         d.setInTrash(rs.getBoolean("in_trash"));
+        d.setPublic(rs.getBoolean("is_public"));
         return d;
     }
 }

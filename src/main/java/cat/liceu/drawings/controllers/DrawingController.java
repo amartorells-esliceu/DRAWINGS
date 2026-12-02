@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/drawings")
 public class DrawingController {
 
+    // TODO: Afegir endpoints autenticats per gestionar la visibilitat, compartir/revocar
+    // l'accés i copiar dibuixos; obtenir canEdit dels permisos del servei i retornar errors
+    // adequats quan les dades no siguin vàlides o no es tingui accés.
+
     @Autowired
     private DrawingService drawingService;
 

@@ -15,7 +15,20 @@ CREATE TABLE IF NOT EXISTS drawings (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     in_trash BOOLEAN NOT NULL DEFAULT FALSE,
+    is_public BOOLEAN NOT NULL DEFAULT FALSE,
     FOREIGN KEY (owner_username) REFERENCES users (username)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS drawing_shares (
+    parent_id VARCHAR(36) NOT NULL,
+    username VARCHAR(20) NOT NULL,
+    permission ENUM('READ', 'WRITE') NOT NULL,
+    PRIMARY KEY (parent_id, username),
+    FOREIGN KEY (parent_id) REFERENCES drawings (id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (username) REFERENCES users (username)
         ON UPDATE CASCADE
         ON DELETE CASCADE
 );

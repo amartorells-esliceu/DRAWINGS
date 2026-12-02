@@ -14,6 +14,14 @@ import java.util.UUID;
 @Service
 public class DrawingService {
 
+    // TODO: Centralitzar l'autorització del propietari i els permisos de lectura/escriptura
+    // per a totes les versions (parent_id), incloent-hi la càrrega, l'historial, els canvis,
+    // les operacions de paperera i la gestió de comparticions, reservada al propietari.
+
+    // TODO: Afegir operacions per canviar la visibilitat i compartir/revocar l'accés, i copiar
+    // el contingut actual accessible en un dibuix privat nou, amb un historial nou i l'usuari
+    // actual com a propietari.
+
     @Autowired
     private DrawingRepo drawingRepo;
 
