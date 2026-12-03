@@ -1,10 +1,13 @@
 function findClickedFigure(pos) {
   for (let i = figures.length - 1; i >= 0; i--) {
     const fig = figures[i];
-    const hit = esFiguraDeTraç(fig)
-      ? figuraTePunts(fig, pos)
-      : Math.hypot(pos.x - fig.x, pos.y - fig.y) <= (fig.size || 50) / 2;
-    if (hit) return fig;
+
+    if (esFiguraDeTraç(fig)) {
+      if (figuraTePunts(fig, pos)) return fig;
+    } else {
+      const radi = (fig.size || 50) / 2;
+      if (Math.hypot(pos.x - fig.x, pos.y - fig.y) <= radi) return fig;
+    }
   }
   return null;
 }

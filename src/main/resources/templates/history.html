@@ -30,15 +30,15 @@
           <strong th:text="${drawing.name}"></strong>
           <span class="visibility-badge" th:if="${drawing.public}">Públic</span>
           <span class="visibility-badge is-private" th:unless="${drawing.public}">Privat</span>
-          <div class="shared-users">
+          <div class="shared-users" th:with="shares=${sharedUsersByDrawing.?[parentId == #root.drawing.parentId]}">
             <strong>Compartit amb:</strong>
-            <span th:unless="${sharedUsersByDrawing.containsKey(drawing.parentId)}">Ningú</span>
-            <ul class="shared-user-list" th:if="${sharedUsersByDrawing.containsKey(drawing.parentId)}">
-              <li th:each="share : ${sharedUsersByDrawing[drawing.parentId]}">
+            <span th:if="${#lists.isEmpty(shares)}">Ningú</span>
+            <ul class="shared-user-list" th:unless="${#lists.isEmpty(shares)}">
+              <li th:each="share : ${shares}">
                 <span th:text="${share.username}"></span>
                 <span
-                  class="permission-badge"
-                  th:text="${share.permission == 'READ'} ? 'Lectura' : 'Escriptura'"
+                        class="permission-badge"
+                        th:text="${share.permission == 'READ'} ? 'Lectura' : 'Escriptura'"
                 ></span>
               </li>
             </ul>

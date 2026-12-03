@@ -18,53 +18,46 @@ public class DrawingShareRepoImpl implements DrawingShareRepo {
     @Override
     public boolean canRead(String id, String username) {
         if (id == null || username == null) return false;
-        Integer matches = jdbcTemplate.queryForObject(
+        Integer count = jdbcTemplate.queryForObject(
                 """
                 SELECT COUNT(*)
                 FROM drawings d
                 WHERE d.id = ?
                   AND (
-                      (d.in_trash = FALSE AND (
-                          d.owner_username = ? OR d.is_public = TRUE OR EXISTS (
-                              SELECT 1
-                              FROM drawing_shares ds
-                              WHERE ds.parent_id = d.parent_id
-                                AND ds.username = ?
-                          )
-                      ))
-                      OR (d.in_trash = TRUE AND EXISTS (
-                          SELECT 1
-                          FROM drawing_shares ds
-                          WHERE ds.parent_id = d.parent_id
-                            AND ds.username = ?
-                      ))
+                      (d.in_trash = FALSE AND (d.owner_username = ? OR d.is_public = TRUE))
+                      OR EXISTS (
+                          SELECT 1 FROM drawing_shares ds
+                          WHERE ds.parent_id = d.parent_id AND ds.username = ?
+                      )
                   )
                 """,
-                Integer.class, id, username, username, username
+                Integer.class, id, username, username
         );
-        return matches != null && matches > 0;
+        return count != null && count > 0;
     }
 
     @Override
     public boolean canWrite(String id, String username) {
         if (id == null || username == null) return false;
-        Integer matches = jdbcTemplate.queryForObject(
+        Integer count = jdbcTemplate.queryForObject(
                 """
                 SELECT COUNT(*)
                 FROM drawings d
                 WHERE d.id = ?
                   AND d.in_trash = FALSE
-                  AND (d.owner_username = ? OR EXISTS (
-                      SELECT 1
-                      FROM drawing_shares ds
-                      WHERE ds.parent_id = d.parent_id
-                        AND ds.username = ?
-                        AND ds.permission = 'WRITE'
-                  ))
+                  AND (
+                      d.owner_username = ?
+                      OR EXISTS (
+                          SELECT 1 FROM drawing_shares ds
+                          WHERE ds.parent_id = d.parent_id
+                            AND ds.username = ?
+                            AND ds.permission = 'WRITE'
+                      )
+                  )
                 """,
                 Integer.class, id, username, username
         );
-        return matches != null && matches > 0;
+        return count != null && count > 0;
     }
 
     @Override
@@ -76,12 +69,9 @@ public class DrawingShareRepoImpl implements DrawingShareRepo {
         return jdbcTemplate.update(
                 """
                 INSERT INTO drawing_shares (parent_id, username, permission)
-                SELECT owned_drawing.parent_id, ?, ?
-                FROM (
-                    SELECT parent_id
-                    FROM drawings
-                    WHERE id = ? AND owner_username = ?
-                ) AS owned_drawing
+                SELECT parent_id, ?, ?
+                FROM drawings
+                WHERE id = ? AND owner_username = ?
                 ON DUPLICATE KEY UPDATE permission = VALUES(permission)
                 """,
                 username, permission, id, ownerUsername
@@ -96,12 +86,7 @@ public class DrawingShareRepoImpl implements DrawingShareRepo {
                 DELETE FROM drawing_shares
                 WHERE username = ?
                   AND parent_id = (
-                      SELECT parent_id
-                      FROM (
-                          SELECT parent_id
-                          FROM drawings
-                          WHERE id = ? AND owner_username = ?
-                      ) AS owned_drawing
+                      SELECT parent_id FROM drawings WHERE id = ? AND owner_username = ?
                   )
                 """,
                 username, id, ownerUsername

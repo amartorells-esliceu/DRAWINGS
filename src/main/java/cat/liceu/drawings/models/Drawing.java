@@ -21,14 +21,17 @@ public class Drawing {
     public Drawing() {
     }
 
-    public Drawing(String id, String name, String ownerUsername, List<GeometricFigure> figures,
-                   int width, int height) {
+    public Drawing(String id, String parentId, int versionNumber, String name, String ownerUsername,
+                   List<GeometricFigure> figures, int width, int height, boolean isPublic) {
         this.id = id;
+        this.parentId = parentId;
+        this.versionNumber = versionNumber;
         this.name = name;
         this.ownerUsername = ownerUsername;
         this.figures = figures;
         this.width = width;
         this.height = height;
+        this.isPublic = isPublic;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
