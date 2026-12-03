@@ -17,12 +17,12 @@
       </p>
     </header>
 
-    <p class="form-message" role="status" th:if="${message}" th:text="${message}"></p>
-    <p class="form-error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p role="status" th:if="${message}" th:text="${message}"></p>
+    <p role="alert" th:if="${error}" th:text="${error}"></p>
 
     <section class="history-panel">
       <h3>Els meus dibuixos</h3>
-      <p class="empty-message" th:if="${#lists.isEmpty(myDrawings)}">
+      <p th:if="${#lists.isEmpty(myDrawings)}">
         Encara no has desat cap dibuix.
       </p>
       <ul class="drawing-list">

@@ -648,10 +648,6 @@ body > hr {
     height: min(52vh, 390px);
   }
 
-  .sidebar[open] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .tool-buttons {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -688,12 +684,6 @@ body > hr {
   .history-actions {
     padding-top: 6px;
     border-top: 1px solid #cbd5e1;
-  }
-
-  .sidebar[open] {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
   }
 
   .tool-buttons {
@@ -798,10 +788,6 @@ body > hr {
     flex: 1 1 120px;
     width: auto;
   }
-}
-
-.is-hidden {
-  display: none !important;
 }
 
 @media (max-width: 560px) {

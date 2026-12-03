@@ -35,8 +35,7 @@ public class DrawingService {
         validateDrawingData(username, width, height);
 
         String validName = resolveDrawingName(name);
-
-        List<GeometricFigure> safeFigures = resolveFigures(figures);
+        List<GeometricFigure> safeFigures = figures == null ? List.of() : figures;
 
         if (id == null || id.isEmpty()) {
             return createDrawing(validName, username, safeFigures, width, height);
@@ -59,13 +58,6 @@ public class DrawingService {
             return "Dibuix: " + randomNumber;
         }
         return name;
-    }
-
-    private List<GeometricFigure> resolveFigures(List<GeometricFigure> figures) {
-        if (figures == null) {
-            return List.of();
-        }
-        return figures;
     }
 
     private Drawing createDrawing(String name, String username, List<GeometricFigure> figures,

@@ -19,7 +19,7 @@
 
     <main class="history-panel">
       <h3>Dibuixos eliminats</h3>
-      <p class="empty-message" th:if="${#lists.isEmpty(trashDrawings)}">La paperera és buida.</p>
+      <p th:if="${#lists.isEmpty(trashDrawings)}">La paperera és buida.</p>
       <ul class="drawing-list">
         <li th:each="drawing : ${trashDrawings}">
           <strong th:text="${drawing.name}"></strong>

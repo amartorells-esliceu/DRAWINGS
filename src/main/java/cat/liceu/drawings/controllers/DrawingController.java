@@ -75,7 +75,7 @@ public class DrawingController {
 
         if (username == null) return null;
 
-        return drawingService.saveDrawing(request.getId(), request.getName(), getUsername(session),
+        return drawingService.saveDrawing(request.getId(), request.getName(), username,
                 request.getFigures(), request.getWidth(), request.getHeight());
     }
 
