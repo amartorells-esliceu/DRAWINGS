@@ -83,28 +83,19 @@ public class DrawingRepoImpl implements DrawingRepo {
     }
 
     @Override
-    public int copyCurrentVersion(String id, String newId, String newOwnerUsername) {
-        if (id == null || newId == null || newOwnerUsername == null) return 0;
+    public int copyDrawing(String sourceId, String newId, String newOwnerUsername, String newName) {
+        if (sourceId == null || newId == null || newOwnerUsername == null || newName == null) return 0;
         return jdbcTemplate.update(
                 """
                 INSERT INTO drawings (
                     id, parent_id, version_number, name, owner_username,
                     canvas_width, canvas_height, is_public
                 )
-                SELECT ?, ?, 1, latest.name, ?, latest.canvas_width, latest.canvas_height, FALSE
-                FROM drawings latest
-                WHERE latest.parent_id = (
-                    SELECT parent_id FROM drawings WHERE id = ?
-                )
-                  AND latest.in_trash = FALSE
-                  AND latest.version_number = (
-                      SELECT MAX(current_version.version_number)
-                      FROM drawings current_version
-                      WHERE current_version.parent_id = latest.parent_id
-                        AND current_version.in_trash = FALSE
-                  )
+                SELECT ?, ?, 1, ?, ?, source.canvas_width, source.canvas_height, FALSE
+                FROM drawings source
+                WHERE source.id = ?
                 """,
-                newId, newId, newOwnerUsername, id
+                newId, newId, newName, newOwnerUsername, sourceId
         );
     }
 
@@ -136,13 +127,15 @@ public class DrawingRepoImpl implements DrawingRepo {
                 SELECT d.*
                 FROM drawings d
                 WHERE d.owner_username <> ?
-                  AND (d.is_public = TRUE OR EXISTS (
-                      SELECT 1
-                      FROM drawing_shares ds
-                      WHERE ds.parent_id = d.parent_id
-                        AND ds.username = ?
-                  ))
-                  AND d.in_trash = FALSE
+                  AND (
+                      (d.in_trash = FALSE AND d.is_public = TRUE)
+                      OR EXISTS (
+                          SELECT 1
+                          FROM drawing_shares ds
+                          WHERE ds.parent_id = d.parent_id
+                            AND ds.username = ?
+                      )
+                  )
                   AND d.version_number = (
                       SELECT MAX(version_number)
                       FROM drawings

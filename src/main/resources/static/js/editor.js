@@ -56,6 +56,7 @@ function aplicarEstat(estatJson) {
   figures = estat.figures;
   canvas.width = estat.width;
   canvas.height = estat.height;
+  resizeCanvasDisplay();
 
   form.inputName.value = estat.name;
   inputCanvasWidth.value = estat.width;
@@ -89,15 +90,59 @@ function redoDrawing() {
 
 function getMousePos(event) {
   const rect = canvas.getBoundingClientRect();
-  const scale = Math.min(rect.width / canvas.width, rect.height / canvas.height);
-  const renderedWidth = canvas.width * scale;
-  const renderedHeight = canvas.height * scale;
-  const offsetX = (rect.width - renderedWidth) / 2;
-  const offsetY = (rect.height - renderedHeight) / 2;
+  const contentWidth = canvas.clientWidth;
+  const contentHeight = canvas.clientHeight;
+  const x =
+    ((event.clientX - rect.left - canvas.clientLeft) / contentWidth) *
+    canvas.width;
+  const y =
+    ((event.clientY - rect.top - canvas.clientTop) / contentHeight) *
+    canvas.height;
+
+  if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) return null;
+
   return {
-    x: Math.round((event.clientX - rect.left - offsetX) / scale),
-    y: Math.round((event.clientY - rect.top - offsetY) / scale),
+    x: Math.min(canvas.width - 1, Math.round(x)),
+    y: Math.min(canvas.height - 1, Math.round(y)),
   };
+}
+
+function resizeCanvasDisplay() {
+  const wrap = canvas.parentElement;
+  const wrapStyle = window.getComputedStyle(wrap);
+  const canvasStyle = window.getComputedStyle(canvas);
+  const otherChildren = Array.from(wrap.children).filter(
+    (child) =>
+      child !== canvas && window.getComputedStyle(child).display !== "none",
+  );
+  const borderWidth =
+    parseFloat(canvasStyle.borderLeftWidth) +
+    parseFloat(canvasStyle.borderRightWidth);
+  const borderHeight =
+    parseFloat(canvasStyle.borderTopWidth) +
+    parseFloat(canvasStyle.borderBottomWidth);
+  const availableWidth =
+    wrap.clientWidth -
+    parseFloat(wrapStyle.paddingLeft) -
+    parseFloat(wrapStyle.paddingRight);
+  const availableHeight =
+    wrap.clientHeight -
+    parseFloat(wrapStyle.paddingTop) -
+    parseFloat(wrapStyle.paddingBottom) -
+    otherChildren.reduce(
+      (height, child) => height + child.getBoundingClientRect().height,
+      0,
+    ) -
+    otherChildren.length * parseFloat(wrapStyle.rowGap);
+
+  if (availableWidth <= borderWidth || availableHeight <= borderHeight) return;
+
+  const scale = Math.min(
+    (availableWidth - borderWidth) / canvas.width,
+    (availableHeight - borderHeight) / canvas.height,
+  );
+  canvas.style.width = `${canvas.width * scale + borderWidth}px`;
+  canvas.style.height = `${canvas.height * scale + borderHeight}px`;
 }
 
 function figuraTePunts(fig, posicioPunt) {
@@ -252,8 +297,41 @@ function renderFigureList() {
     input.addEventListener("change", acabarEdicio);
 
     li.appendChild(input);
+
+    if (form) {
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "figure-delete-button";
+      deleteButton.textContent = "🗑️";
+      deleteButton.setAttribute("aria-label", "Eliminar " + fig.name);
+      deleteButton.title = "Eliminar figura";
+      deleteButton.addEventListener("click", function () {
+        eliminarFigura(fig);
+      });
+      li.appendChild(deleteButton);
+    }
+
     figureList.appendChild(li);
   }
+}
+
+function eliminarFigura(fig) {
+  const index = figures.indexOf(fig);
+  if (index === -1) return;
+
+  guardarPasUndo();
+  figures.splice(index, 1);
+
+  if (selectedFigure === fig) selectedFigure = null;
+  if (currentPointsFigure === fig) currentPointsFigure = null;
+  if (currentFreehandFigure === fig) {
+    currentFreehandFigure = null;
+    isDrawing = false;
+  }
+
+  redraw();
+  renderFigureList();
+  saveDrawing();
 }
 
 function formatVersionDate(updatedAt) {
@@ -425,6 +503,7 @@ if (form) {
     const width = Number(inputCanvasWidth.value);
     if (Number.isInteger(width) && width > 0) {
       canvas.width = width;
+      resizeCanvasDisplay();
       redraw();
     }
   });
@@ -436,6 +515,7 @@ if (form) {
     const height = Number(inputCanvasHeight.value);
     if (Number.isInteger(height) && height > 0) {
       canvas.height = height;
+      resizeCanvasDisplay();
       redraw();
     }
   });
@@ -463,19 +543,7 @@ if (form) {
     .getElementById("btnDeleteSelected")
     .addEventListener("click", function () {
       if (!selectedFigure) return;
-      guardarPasUndo();
-
-      for (let i = 0; i < figures.length; i++) {
-        if (figures[i] === selectedFigure) {
-          figures.splice(i, 1);
-          break;
-        }
-      }
-
-      selectedFigure = null;
-      redraw();
-      renderFigureList();
-      saveDrawing();
+      eliminarFigura(selectedFigure);
     });
 
   document
@@ -494,6 +562,8 @@ if (form) {
 
   canvas.addEventListener("mousedown", function (event) {
     const pos = getMousePos(event);
+    if (!pos) return;
+
     let clicked = null;
 
     for (let i = figures.length - 1; i >= 0; i--) {
@@ -563,6 +633,7 @@ if (form) {
 
   canvas.addEventListener("mousemove", function (event) {
     const pos = getMousePos(event);
+    if (!pos) return;
 
     if (isDragging && selectedFigure) {
       if (esFiguraDeTraç(selectedFigure)) {
@@ -605,3 +676,11 @@ window.addEventListener("popstate", function () {
 
 redraw();
 renderFigureList();
+resizeCanvasDisplay();
+
+if ("ResizeObserver" in window) {
+  const canvasResizeObserver = new ResizeObserver(resizeCanvasDisplay);
+  canvasResizeObserver.observe(canvas.parentElement);
+} else {
+  window.addEventListener("resize", resizeCanvasDisplay);
+}

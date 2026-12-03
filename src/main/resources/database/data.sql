@@ -6,7 +6,7 @@ VALUES ('Andreu Martorell', 'Andreu', '654321');
 
 INSERT INTO drawings (id, parent_id, version_number, name, owner_username, canvas_width, canvas_height)
 VALUES ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 1,
-        'Dibuix de prova', 'admin', 800, 500)
+        'Dibuix de prova', 'admin', 1200, 750)
 ON DUPLICATE KEY UPDATE
     parent_id = VALUES(parent_id),
     version_number = VALUES(version_number),

@@ -7,7 +7,7 @@ public interface DrawingRepo {
     void save(Drawing drawing);
     Drawing findById(String id);
     int setVisibility(String id, String ownerUsername, boolean isPublic);
-    int copyCurrentVersion(String id, String newId, String newOwnerUsername);
+    int copyDrawing(String sourceId, String newId, String newOwnerUsername, String newName);
     List<Drawing> findByUsername(String username);
     List<Drawing> findAllExceptUsername(String username);
     List<Drawing> findTrashByUsername(String username);

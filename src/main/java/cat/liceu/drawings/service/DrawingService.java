@@ -178,11 +178,17 @@ public class DrawingService {
             throw new IllegalArgumentException("No es pot copiar aquest dibuix");
         }
 
-        String copyId = UUID.randomUUID().toString();
-        if (drawingRepo.copyCurrentVersion(id, copyId, username) == 0) {
+        Drawing source = drawingRepo.findById(id);
+        if (source == null) {
             throw new IllegalArgumentException("No es pot copiar aquest dibuix");
         }
-        figureRepo.copyFromLatestVersion(id, copyId);
+
+        String copyId = UUID.randomUUID().toString();
+        String copyName = "Copia de \"" + source.getName() + "\"";
+        if (drawingRepo.copyDrawing(id, copyId, username, copyName) == 0) {
+            throw new IllegalArgumentException("No es pot copiar aquest dibuix");
+        }
+        figureRepo.copyFiguresFromDrawing(id, copyId);
         return loadFigures(drawingRepo.findById(copyId));
     }
 

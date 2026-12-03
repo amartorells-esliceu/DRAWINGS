@@ -43,7 +43,7 @@
           min="1"
           step="1"
           required
-          th:value="${drawing != null ? drawing.width : 800}"
+          th:value="${drawing != null ? drawing.width : 1200}"
         />
       </div>
       <div class="control-field control-dimension">
@@ -55,7 +55,7 @@
           min="1"
           step="1"
           required
-          th:value="${drawing != null ? drawing.height : 500}"
+          th:value="${drawing != null ? drawing.height : 750}"
         />
       </div>
       <div class="control-actions">
@@ -120,8 +120,8 @@
         <p th:if="${!canEdit}">Aquest dibuix és només de lectura.</p>
         <canvas
           id="canvas"
-          th:width="${drawing != null ? drawing.width : 800}"
-          th:height="${drawing != null ? drawing.height : 500}"
+          th:width="${drawing != null ? drawing.width : 1200}"
+          th:height="${drawing != null ? drawing.height : 750}"
         ></canvas>
       </main>
 

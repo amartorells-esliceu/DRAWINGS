@@ -7,8 +7,8 @@ public class DrawingDTO {
     private String id;
     private String name;
     private List<GeometricFigure> figures;
-    private int width = 800;
-    private int height = 500;
+    private int width = 1200;
+    private int height = 750;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }

@@ -23,15 +23,24 @@ public class DrawingShareRepoImpl implements DrawingShareRepo {
                 SELECT COUNT(*)
                 FROM drawings d
                 WHERE d.id = ?
-                  AND d.in_trash = FALSE
-                  AND (d.owner_username = ? OR d.is_public = TRUE OR EXISTS (
-                      SELECT 1
-                      FROM drawing_shares ds
-                      WHERE ds.parent_id = d.parent_id
-                        AND ds.username = ?
-                  ))
+                  AND (
+                      (d.in_trash = FALSE AND (
+                          d.owner_username = ? OR d.is_public = TRUE OR EXISTS (
+                              SELECT 1
+                              FROM drawing_shares ds
+                              WHERE ds.parent_id = d.parent_id
+                                AND ds.username = ?
+                          )
+                      ))
+                      OR (d.in_trash = TRUE AND EXISTS (
+                          SELECT 1
+                          FROM drawing_shares ds
+                          WHERE ds.parent_id = d.parent_id
+                            AND ds.username = ?
+                      ))
+                  )
                 """,
-                Integer.class, id, username, username
+                Integer.class, id, username, username, username
         );
         return matches != null && matches > 0;
     }

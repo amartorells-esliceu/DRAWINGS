@@ -7,5 +7,5 @@ import java.util.List;
 public interface FigureRepo {
     List<GeometricFigure> findByDrawingId(String drawingId);
     void saveAll(String drawingId, List<GeometricFigure> figures);
-    void copyFromLatestVersion(String sourceDrawingId, String targetDrawingId);
+    void copyFiguresFromDrawing(String sourceDrawingId, String targetDrawingId);
 }

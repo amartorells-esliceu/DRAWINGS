@@ -11,8 +11,8 @@ public class Drawing {
     private String name;
     private String ownerUsername;
     private List<GeometricFigure> figures = new ArrayList<>();
-    private int width = 800;
-    private int height = 500;
+    private int width = 1200;
+    private int height = 750;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private boolean inTrash;
