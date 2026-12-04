@@ -80,12 +80,76 @@ function esFiguraDeTraç(fig) {
   return fig.type === "FREEHAND" || fig.type === "POINTS";
 }
 
+function obtenirLimitsFigura(fig) {
+  if (esFiguraDeTraç(fig)) {
+    const punts = fig.points || [];
+    if (punts.length === 0) return { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+
+    let minX = punts[0].x;
+    let maxX = punts[0].x;
+    let minY = punts[0].y;
+    let maxY = punts[0].y;
+    for (let i = 1; i < punts.length; i++) {
+      minX = Math.min(minX, punts[i].x);
+      maxX = Math.max(maxX, punts[i].x);
+      minY = Math.min(minY, punts[i].y);
+      maxY = Math.max(maxY, punts[i].y);
+    }
+    return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+  }
+
+  const half = (fig.size || 50) / 2;
+  return {
+    minX: fig.x - half,
+    maxX: fig.x + half,
+    minY: fig.y - half,
+    maxY: fig.y + half,
+  };
+}
+
+function figuraIntersecaRect(fig, rect) {
+  const limits = obtenirLimitsFigura(fig);
+  return (
+    limits.maxX >= rect.minX &&
+    limits.minX <= rect.maxX &&
+    limits.maxY >= rect.minY &&
+    limits.minY <= rect.maxY
+  );
+}
+
+function normalitzarRect(a, b) {
+  return {
+    minX: Math.min(a.x, b.x),
+    maxX: Math.max(a.x, b.x),
+    minY: Math.min(a.y, b.y),
+    maxY: Math.max(a.y, b.y),
+  };
+}
+
 function redraw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   for (let i = 0; i < figures.length; i++) {
     drawFigure(figures[i]);
   }
+
+  if (selectionRect) {
+    drawSelectionRect(selectionRect);
+  }
+}
+
+function drawSelectionRect(rect) {
+  const width = Math.max(rect.maxX - rect.minX, 1);
+  const height = Math.max(rect.maxY - rect.minY, 1);
+
+  ctx.save();
+  ctx.fillStyle = "rgba(23, 105, 170, 0.12)";
+  ctx.fillRect(rect.minX, rect.minY, width, height);
+  ctx.strokeStyle = "#1769aa";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([5, 4]);
+  ctx.strokeRect(rect.minX, rect.minY, width, height);
+  ctx.restore();
 }
 
 function drawFigure(fig) {
@@ -124,7 +188,7 @@ function drawFigure(fig) {
     drawStrokeFigure(fig);
   }
 
-  if (fig === selectedFigure) drawSelection(fig, half);
+  if (isFigureSelected(fig)) drawSelection(fig, half);
 }
 
 function drawStrokeFigure(fig) {

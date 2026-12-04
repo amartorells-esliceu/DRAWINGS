@@ -1,3 +1,49 @@
+function isFigureSelected(fig) {
+  return selectedFigures.indexOf(fig) !== -1;
+}
+
+function setSelectedFigures(list) {
+  const unique = [];
+  list.forEach(function (fig) {
+    if (unique.indexOf(fig) === -1) unique.push(fig);
+  });
+  selectedFigures = unique;
+  redraw();
+  actualitzarSeleccioLlista();
+}
+
+function toggleFigureSelection(fig) {
+  const index = selectedFigures.indexOf(fig);
+  if (index === -1) {
+    selectedFigures.push(fig);
+  } else {
+    selectedFigures.splice(index, 1);
+  }
+  redraw();
+  actualitzarSeleccioLlista();
+}
+
+function clearSelection() {
+  if (selectedFigures.length === 0) return;
+  selectedFigures = [];
+  redraw();
+  actualitzarSeleccioLlista();
+}
+
+function actualitzarSeleccioLlista() {
+  const items = figureList.querySelectorAll("li[data-index]");
+  items.forEach(function (li) {
+    const fig = figures[Number(li.dataset.index)];
+    const selected = fig && isFigureSelected(fig);
+    li.classList.toggle("selected", selected);
+    const input = li.querySelector("input");
+    if (input) {
+      input.style.fontWeight = selected ? "bold" : "";
+      input.style.border = selected ? "2px solid #007bff" : "";
+    }
+  });
+}
+
 function renderFigureList() {
   figureList.innerHTML = "";
 
@@ -6,22 +52,26 @@ function renderFigureList() {
     if (!fig.name) fig.name = "Figura " + (i + 1);
 
     const li = document.createElement("li");
+    li.dataset.index = String(i);
+    li.classList.toggle("selected", isFigureSelected(fig));
+
     const input = document.createElement("input");
     input.type = "text";
     input.value = fig.name;
     input.disabled = !form;
 
-    if (fig === selectedFigure) {
+    if (isFigureSelected(fig)) {
       input.style.fontWeight = "bold";
       input.style.border = "2px solid #007bff";
     }
 
     input.addEventListener("focus", function () {
       iniciarEdicio();
-      selectedFigure = fig;
+      selectedFigures = [fig];
+      redraw();
+      actualitzarSeleccioLlista();
       inputColor.value = fig.color;
       if (fig.size) inputSize.value = fig.size;
-      redraw();
     });
 
     input.addEventListener("input", function () {
@@ -54,10 +104,32 @@ function eliminarFigura(fig) {
 
   guardarPasUndo();
   figures.splice(index, 1);
+  selectedFigures = selectedFigures.filter(function (f) {
+    return f !== fig;
+  });
 
-  if (selectedFigure === fig) selectedFigure = null;
   if (currentPointsFigure === fig) currentPointsFigure = null;
   if (currentFreehandFigure === fig) {
+    currentFreehandFigure = null;
+    isDrawing = false;
+  }
+
+  redraw();
+  renderFigureList();
+  saveDrawing();
+}
+
+function eliminarSeleccionades() {
+  if (selectedFigures.length === 0) return;
+
+  guardarPasUndo();
+  const aEliminar = selectedFigures.slice();
+  figures = figures.filter(function (fig) {
+    return aEliminar.indexOf(fig) === -1;
+  });
+  selectedFigures = [];
+  currentPointsFigure = null;
+  if (aEliminar.indexOf(currentFreehandFigure) !== -1) {
     currentFreehandFigure = null;
     isDrawing = false;
   }
@@ -134,11 +206,27 @@ function configurePanelToggle(buttonId, panelId) {
 }
 
 function seleccionarEina(tipus, idBoto) {
-  currentType = tipus;
+  if (tipus === "SELECT") {
+    toolMode = "select";
+  } else if (tipus === "PAN") {
+    toolMode = "pan";
+  } else if (tipus === "EYEDROPPER") {
+    toolMode = "eyedropper";
+  } else {
+    toolMode = "draw";
+    currentType = tipus;
+  }
+
   currentPointsFigure = null;
-  selectedFigure = null;
+  clearSelection();
   redraw();
   renderFigureList();
+
+  if (canvas) {
+    canvas.classList.toggle("tool-select", toolMode === "select");
+    canvas.classList.toggle("tool-pan", toolMode === "pan");
+    canvas.classList.toggle("tool-eyedropper", toolMode === "eyedropper");
+  }
 
   const botons = document.querySelectorAll(".sidebar button");
   for (let i = 0; i < botons.length; i++) {

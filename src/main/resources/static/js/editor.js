@@ -1,8 +1,13 @@
 let figures = initialFigures || [];
-let selectedFigure = null;
+let selectedFigures = [];
 let currentType = "CIRCLE";
+let toolMode = "select";
 let isDragging = false;
 let isDrawing = false;
+let isSelecting = false;
+let selectionStart = null;
+let selectionRect = null;
+let selectionBase = [];
 let currentFreehandFigure = null;
 let currentPointsFigure = null;
 let lastDragPos = null;
@@ -70,6 +75,7 @@ window.addEventListener("popstate", function () {
 redraw();
 renderFigureList();
 resizeCanvasDisplay();
+seleccionarEina("SELECT", "btnSelect");
 
 if ("ResizeObserver" in window) {
   const canvasResizeObserver = new ResizeObserver(resizeCanvasDisplay);

@@ -41,10 +41,14 @@ function aplicarEstat(estatJson) {
   inputCanvasWidth.value = estat.width;
   inputCanvasHeight.value = estat.height;
 
-  selectedFigure = null;
+  selectedFigures = [];
   currentPointsFigure = null;
   isDragging = false;
   isDrawing = false;
+  isSelecting = false;
+  selectionStart = null;
+  selectionRect = null;
+  selectionBase = [];
   currentFreehandFigure = null;
   estatAbansEditar = null;
 
