@@ -12,6 +12,16 @@ let currentFreehandFigure = null;
 let currentPointsFigure = null;
 let lastDragPos = null;
 let estatAbansEditar = null;
+let clipboardFigures = [];
+let clipboardOffset = 0;
+try {
+  clipboardFigures = JSON.parse(
+    localStorage.getItem("drawings.clipboard") || "[]",
+  );
+  if (!Array.isArray(clipboardFigures)) clipboardFigures = [];
+} catch (error) {
+  clipboardFigures = [];
+}
 const undoStack = [];
 const redoStack = [];
 

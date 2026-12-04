@@ -17,7 +17,7 @@ en el projecte actual:
 | Requisit | Estat | Descripció |
 | --- | --- | --- |
 | R11. Selecció múltiple | **Acabat** | Shift+clic per afegir o treure figures de la selecció i rectangle de selecció amb l'eina «Seleccionar». Les figures seleccionades es poden moure, esborrar o canviar de color alhora. |
-| R12. Copiar, retallar, enganxar i duplicar | **Pendent** | No s'han trobat accions ni dreceres per copiar, retallar, enganxar o duplicar figures. |
+| R12. Copiar, retallar, enganxar i duplicar | **Acabat** | Accions i botons per copiar, retallar, enganxar i duplicar la selecció. El porta-retalls es conserva al `localStorage`. |
 | R13. Reordenar capes | **Pendent** | La llista no permet arrossegar ni modificar l'ordre de les figures. |
 | R14. Miniatures de figures | **Pendent** | El llistat lateral mostra els noms i metadades de les figures, però no miniatures visuals. |
 | R15. Comptagotes i 10 colors recents | **Pendent** | Només hi ha un selector HTML de color i no hi ha comptagotes ni historial de 10 colors. |
