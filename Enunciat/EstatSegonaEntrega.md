@@ -21,7 +21,7 @@ en el projecte actual:
 | R13. Reordenar capes | **Acabat** | La llista de figures mostra les capes de davant a darrere i permet arrossegar-les (⠿) per canviar l'ordre, amb botons ▲/▼ addicionals. |
 | R14. Miniatures de figures | **Acabat** | Cada entrada del llistat de figures mostra una miniatura generada en un canvas a partir de la forma, el color i les dimensions reals. |
 | R15. Comptagotes i 10 colors recents | **Acabat** | Botó de comptagotes per agafar el color d'una figura o d'un píxel del canvas i paleta amb els 10 colors recents, desada al `localStorage`. |
-| R16. Zoom i desplaçament del canvas | **Pendent** | El canvas s'adapta a l'espai disponible, però no té zoom ni pan independents de les coordenades lògiques. |
+| R16. Zoom i desplaçament del canvas | **Acabat** | Zoom amb roda i botons ➕/➖, restabliment 1:1 i eina «Moure» (o botó central del ratolí) per desplaçar el canvas. La transformació és només visual: les coordenades lògiques de les figures no canvien. |
 | R18. Exportar i importar SVG/JSON | **Pendent** | No hi ha controls ni funcionalitat per exportar a SVG o JSON ni importar JSON. |
 | R19. Dreceres i panell d'ajuda | **Pendent** | Existeixen els botons Desfer/Refer i altres controls, però no les dreceres ni el panell d'ajuda amb `?`. |
 | R20. Ús des de tauleta o mòbil | **Començat** | Hi ha ajustos responsive i càlcul de posició segons la mida del canvas, però els esdeveniments principals es basen principalment en ratolí. |

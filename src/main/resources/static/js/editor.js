@@ -12,6 +12,10 @@ let currentFreehandFigure = null;
 let currentPointsFigure = null;
 let lastDragPos = null;
 let estatAbansEditar = null;
+let isPanning = false;
+let panStart = null;
+let isSpaceDown = false;
+const view = { zoom: 1, panX: 0, panY: 0 };
 let clipboardFigures = [];
 let clipboardOffset = 0;
 try {
@@ -87,6 +91,7 @@ redraw();
 renderFigureList();
 renderRecentColors();
 resizeCanvasDisplay();
+applyViewTransform();
 seleccionarEina("SELECT", "btnSelect");
 
 if ("ResizeObserver" in window) {

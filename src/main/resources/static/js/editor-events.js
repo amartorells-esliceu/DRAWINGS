@@ -68,6 +68,19 @@ function addFigureAt(pos) {
 }
 
 function handleCanvasMouseDown(event) {
+  if (toolMode === "pan" || event.button === 1 || isSpaceDown) {
+    event.preventDefault();
+    isPanning = true;
+    panStart = {
+      x: event.clientX,
+      y: event.clientY,
+      panX: view.panX,
+      panY: view.panY,
+    };
+    canvas.classList.add("panning");
+    return;
+  }
+
   const pos = getMousePos(event);
   if (!pos) return;
 
@@ -140,6 +153,13 @@ function moveSelectedFigures(pos) {
 }
 
 function handleCanvasMouseMove(event) {
+  if (isPanning && panStart) {
+    view.panX = panStart.panX + (event.clientX - panStart.x);
+    view.panY = panStart.panY + (event.clientY - panStart.y);
+    applyViewTransform();
+    return;
+  }
+
   const pos = getMousePos(event);
   if (!pos) return;
 
@@ -155,7 +175,11 @@ function handleCanvasMouseMove(event) {
 }
 
 function handleCanvasMouseUp() {
-  if (isDragging) {
+  if (isPanning) {
+    isPanning = false;
+    panStart = null;
+    canvas.classList.remove("panning");
+  } else if (isDragging) {
     isDragging = false;
     acabarEdicio();
   } else if (isSelecting) {
@@ -199,6 +223,9 @@ function bindToolButtons() {
     .addEventListener("click", function () {
       seleccionarEina("EYEDROPPER", "btnEyedropper");
     });
+  document.getElementById("btnPan").addEventListener("click", function () {
+    seleccionarEina("PAN", "btnPan");
+  });
   document
     .getElementById("btnAddCircle")
     .addEventListener("click", function () {
@@ -332,15 +359,35 @@ function bindFormEvents() {
 
   bindToolButtons();
   bindClipboardButtons();
+  bindZoomControls();
   bindDimensionInputs();
   bindAppearanceInputs();
   bindDeleteButtons();
 }
 
+function bindZoomControls() {
+  document.getElementById("btnZoomIn").addEventListener("click", function () {
+    zoomCentered(1.2);
+  });
+  document.getElementById("btnZoomOut").addEventListener("click", function () {
+    zoomCentered(1 / 1.2);
+  });
+  document
+    .getElementById("btnZoomReset")
+    .addEventListener("click", resetView);
+}
+
+function handleCanvasWheel(event) {
+  event.preventDefault();
+  const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+  zoomAtCursor(event.clientX, event.clientY, factor);
+}
+
 function bindCanvasEvents() {
   canvas.addEventListener("mousedown", handleCanvasMouseDown);
-  canvas.addEventListener("mousemove", handleCanvasMouseMove);
+  window.addEventListener("mousemove", handleCanvasMouseMove);
   window.addEventListener("mouseup", handleCanvasMouseUp);
+  canvas.addEventListener("wheel", handleCanvasWheel, { passive: false });
 }
 
 function bindEditorEvents() {

@@ -458,6 +458,26 @@ body > hr {
   background: #fff;
   box-shadow: 0 5px 18px rgb(15 23 42 / 12%);
   touch-action: none;
+  transform-origin: 0 0;
+}
+
+#canvas.panning {
+  cursor: grabbing !important;
+}
+
+.zoom-actions {
+  flex-wrap: nowrap;
+}
+
+.zoom-level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 34px;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .figure-panel {
