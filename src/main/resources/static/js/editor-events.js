@@ -211,6 +211,15 @@ function bindToolButtons() {
     });
 }
 
+function bindClipboardButtons() {
+  document.getElementById("btnCopy").addEventListener("click", copiarSeleccio);
+  document.getElementById("btnCut").addEventListener("click", retallarSeleccio);
+  document.getElementById("btnPaste").addEventListener("click", enganxarFigures);
+  document
+    .getElementById("btnDuplicate")
+    .addEventListener("click", duplicarSeleccio);
+}
+
 function bindDimensionInputs() {
   inputCanvasWidth.addEventListener("focus", iniciarEdicio);
   inputCanvasWidth.addEventListener("input", function () {
@@ -297,6 +306,7 @@ function bindFormEvents() {
   document.getElementById("btnRedo").addEventListener("click", redoDrawing);
 
   bindToolButtons();
+  bindClipboardButtons();
   bindDimensionInputs();
   bindAppearanceInputs();
   bindDeleteButtons();

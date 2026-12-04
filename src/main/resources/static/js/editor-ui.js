@@ -139,6 +139,73 @@ function eliminarSeleccionades() {
   saveDrawing();
 }
 
+function clonarFigures(list) {
+  return JSON.parse(JSON.stringify(list));
+}
+
+function copiarSeleccio() {
+  if (selectedFigures.length === 0) return;
+  clipboardFigures = clonarFigures(selectedFigures);
+  clipboardOffset = 0;
+  try {
+    localStorage.setItem("drawings.clipboard", JSON.stringify(clipboardFigures));
+  } catch (error) {
+    // La memòria cau del navegador pot estar plena o desactivada.
+  }
+}
+
+function retallarSeleccio() {
+  if (selectedFigures.length === 0) return;
+  copiarSeleccio();
+  eliminarSeleccionades();
+}
+
+function aplicarDesplacament(fig, dx, dy) {
+  if (esFiguraDeTraç(fig)) {
+    fig.points = (fig.points || []).map(function (punt) {
+      return { x: punt.x + dx, y: punt.y + dy };
+    });
+  } else {
+    fig.x += dx;
+    fig.y += dy;
+  }
+}
+
+function enganxarFigures() {
+  if (clipboardFigures.length === 0) return;
+
+  guardarPasUndo();
+  clipboardOffset += 20;
+  const noves = clonarFigures(clipboardFigures);
+  noves.forEach(function (fig) {
+    aplicarDesplacament(fig, clipboardOffset, clipboardOffset);
+    fig.name = "Còpia de " + (fig.name || "figura");
+  });
+
+  figures = figures.concat(noves);
+  selectedFigures = noves;
+  redraw();
+  renderFigureList();
+  saveDrawing();
+}
+
+function duplicarSeleccio() {
+  if (selectedFigures.length === 0) return;
+
+  guardarPasUndo();
+  const noves = clonarFigures(selectedFigures);
+  noves.forEach(function (fig) {
+    aplicarDesplacament(fig, 20, 20);
+    fig.name = "Còpia de " + (fig.name || "figura");
+  });
+
+  figures = figures.concat(noves);
+  selectedFigures = noves;
+  redraw();
+  renderFigureList();
+  saveDrawing();
+}
+
 function formatVersionDate(updatedAt) {
   if (!updatedAt) return "Ara";
 
