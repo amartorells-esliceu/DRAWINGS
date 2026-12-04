@@ -162,6 +162,24 @@
             ⧉ Duplicar
           </button>
         </div>
+        <h3>Fitxers</h3>
+        <div class="tool-buttons">
+          <button id="btnExportSvg" type="button" title="Exportar el dibuix a SVG">
+            ⬇️ Exporta SVG
+          </button>
+          <button id="btnExportJson" type="button" title="Exportar el dibuix a JSON">
+            ⬇️ Exporta JSON
+          </button>
+          <button id="btnImportJson" type="button" title="Importar figures des d'un fitxer JSON">
+            ⬆️ Importa JSON
+          </button>
+          <input
+            id="importJsonFile"
+            type="file"
+            accept="application/json,.json"
+            hidden
+          />
+        </div>
         <button id="btnDeleteSelected" type="button" style="color: red">
           🗑️ Eliminar seleccionada
         </button>
@@ -219,6 +237,7 @@
     <script th:src="@{/js/editor-canvas.js}"></script>
     <script th:src="@{/js/editor-history.js}"></script>
     <script th:src="@{/js/editor-ui.js}"></script>
+    <script th:src="@{/js/editor-export.js}"></script>
     <script th:src="@{/js/editor-events.js}"></script>
     <script th:src="@{/js/editor.js}"></script>
   </body>

@@ -265,6 +265,27 @@ function bindClipboardButtons() {
     .addEventListener("click", duplicarSeleccio);
 }
 
+function bindFileButtons() {
+  document
+    .getElementById("btnExportSvg")
+    .addEventListener("click", exportarSVG);
+  document
+    .getElementById("btnExportJson")
+    .addEventListener("click", exportarJSON);
+
+  const importInput = document.getElementById("importJsonFile");
+  document
+    .getElementById("btnImportJson")
+    .addEventListener("click", function () {
+      importInput.click();
+    });
+  importInput.addEventListener("change", function () {
+    const file = importInput.files && importInput.files[0];
+    if (file) importarJSON(file);
+    importInput.value = "";
+  });
+}
+
 function bindDimensionInputs() {
   inputCanvasWidth.addEventListener("focus", iniciarEdicio);
   inputCanvasWidth.addEventListener("input", function () {
@@ -360,6 +381,7 @@ function bindFormEvents() {
   bindToolButtons();
   bindClipboardButtons();
   bindZoomControls();
+  bindFileButtons();
   bindDimensionInputs();
   bindAppearanceInputs();
   bindDeleteButtons();
