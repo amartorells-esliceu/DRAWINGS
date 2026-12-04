@@ -82,6 +82,7 @@ configurePanelToggle("btnToggleFigures", "figuresPanel");
 configurePanelToggle("btnToggleVersions", "versionPanel");
 
 bindEditorEvents();
+bindKeyboardShortcuts();
 
 window.addEventListener("popstate", function () {
   window.location.reload();

@@ -13,6 +13,14 @@
         Usuari: <strong th:text="${username}"></strong> |
         <a class="button" th:href="@{/drawings/history}">Historial</a> |
         <a class="button" th:href="@{/drawings/bin}">Paperera</a> |
+        <button
+          id="btnHelp"
+          type="button"
+          class="button"
+          title="Ajuda de dreceres de teclat (?)"
+        >
+          ❓ Ajuda
+        </button>
         <a th:href="@{/logout}">Tancar sessió</a>
       </p>
     </header>
@@ -234,10 +242,35 @@
       const initialFigures = [[${drawing != null ? drawing.figures : null}]];
     </script>
 
+    <dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle">
+      <h2 id="helpTitle">Dreceres de teclat</h2>
+      <dl class="shortcut-list">
+        <div><dt><kbd>Del</kbd> / <kbd>Retrocés</kbd></dt><dd>Esborrar les figures seleccionades</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>C</kbd></dt><dd>Copiar la selecció</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>X</kbd></dt><dd>Retallar la selecció</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>V</kbd></dt><dd>Enganxar</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>Duplicar la selecció</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Desfer</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Refer</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>A</kbd></dt><dd>Seleccionar totes les figures</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Moure la selecció 1 px (<kbd>Maj</kbd> per 10 px)</dd></div>
+        <div><dt><kbd>Maj</kbd>+clic</dt><dd>Afegir o treure una figura de la selecció</dd></div>
+        <div><dt>Arrossegar amb «Seleccionar»</dt><dd>Rectangle de selecció</dd></div>
+        <div><dt>Rodeta del ratolí</dt><dd>Zoom del canvas</dd></div>
+        <div><dt>Eina «Moure» / botó central</dt><dd>Desplaçar el canvas</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd>Obrir o tancar aquesta ajuda</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Cancel·lar l'eina o tancar l'ajuda</dd></div>
+      </dl>
+      <form method="dialog">
+        <button id="btnCloseHelp" type="submit">Tancar</button>
+      </form>
+    </dialog>
+
     <script th:src="@{/js/editor-canvas.js}"></script>
     <script th:src="@{/js/editor-history.js}"></script>
     <script th:src="@{/js/editor-ui.js}"></script>
     <script th:src="@{/js/editor-export.js}"></script>
+    <script th:src="@{/js/editor-keys.js}"></script>
     <script th:src="@{/js/editor-events.js}"></script>
     <script th:src="@{/js/editor.js}"></script>
   </body>
