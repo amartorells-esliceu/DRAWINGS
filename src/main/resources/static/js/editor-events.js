@@ -70,7 +70,15 @@ function handleCanvasMouseDown(event) {
 
   const clicked = findClickedFigure(pos);
   if (clicked) {
-    selectedFigure = clicked;
+    if (event.shiftKey) {
+      toggleFigureSelection(clicked);
+      return;
+    }
+
+    if (!isFigureSelected(clicked)) {
+      setSelectedFigures([clicked]);
+    }
+
     isDragging = true;
     lastDragPos = pos;
     iniciarEdicio();
@@ -81,24 +89,40 @@ function handleCanvasMouseDown(event) {
     return;
   }
 
-  selectedFigure = null;
-  guardarPasUndo();
-  addFigureAt(pos);
+  if (toolMode === "draw") {
+    if (!event.shiftKey) clearSelection();
+    guardarPasUndo();
+    addFigureAt(pos);
+    return;
+  }
+
+  // Eina de selecció: comença un rectangle de selecció.
+  if (!event.shiftKey) clearSelection();
+  selectionBase = event.shiftKey ? selectedFigures.slice() : [];
+  isSelecting = true;
+  selectionStart = pos;
+  selectionRect = normalitzarRect(pos, pos);
+  redraw();
 }
 
-function moveSelectedFigure(pos) {
-  if (esFiguraDeTraç(selectedFigure)) {
-    const dx = pos.x - lastDragPos.x;
-    const dy = pos.y - lastDragPos.y;
-    for (let i = 0; i < selectedFigure.points.length; i++) {
-      selectedFigure.points[i].x += dx;
-      selectedFigure.points[i].y += dy;
+function moveSelectedFigures(pos) {
+  const dx = pos.x - lastDragPos.x;
+  const dy = pos.y - lastDragPos.y;
+  if (dx === 0 && dy === 0) return;
+
+  for (let i = 0; i < selectedFigures.length; i++) {
+    const fig = selectedFigures[i];
+    if (esFiguraDeTraç(fig)) {
+      for (let j = 0; j < fig.points.length; j++) {
+        fig.points[j].x += dx;
+        fig.points[j].y += dy;
+      }
+    } else {
+      fig.x += dx;
+      fig.y += dy;
     }
-    lastDragPos = pos;
-  } else {
-    selectedFigure.x = pos.x;
-    selectedFigure.y = pos.y;
   }
+  lastDragPos = pos;
   redraw();
 }
 
@@ -106,8 +130,11 @@ function handleCanvasMouseMove(event) {
   const pos = getMousePos(event);
   if (!pos) return;
 
-  if (isDragging && selectedFigure) {
-    moveSelectedFigure(pos);
+  if (isDragging) {
+    moveSelectedFigures(pos);
+  } else if (isSelecting && selectionStart) {
+    selectionRect = normalitzarRect(selectionStart, pos);
+    redraw();
   } else if (isDrawing && currentFreehandFigure) {
     currentFreehandFigure.points.push(pos);
     redraw();
@@ -115,18 +142,45 @@ function handleCanvasMouseMove(event) {
 }
 
 function handleCanvasMouseUp() {
-  if (isDragging && selectedFigure) {
+  if (isDragging) {
+    isDragging = false;
     acabarEdicio();
+  } else if (isSelecting) {
+    isSelecting = false;
+    const rect = selectionRect;
+    selectionStart = null;
+    selectionRect = null;
+
+    if (rect) {
+      const combined = selectionBase.slice();
+      const hits = figures.filter(function (fig) {
+        return figuraIntersecaRect(fig, rect);
+      });
+      hits.forEach(function (fig) {
+        if (combined.indexOf(fig) === -1) combined.push(fig);
+      });
+      selectionBase = [];
+      setSelectedFigures(combined);
+    } else {
+      selectionBase = [];
+      redraw();
+      renderFigureList();
+    }
   } else if (isDrawing) {
     saveDrawing();
   }
+
   isDragging = false;
   isDrawing = false;
+  isSelecting = false;
   currentFreehandFigure = null;
   lastDragPos = null;
 }
 
 function bindToolButtons() {
+  document.getElementById("btnSelect").addEventListener("click", function () {
+    seleccionarEina("SELECT", "btnSelect");
+  });
   document
     .getElementById("btnAddCircle")
     .addEventListener("click", function () {
@@ -184,8 +238,10 @@ function bindDimensionInputs() {
 function bindAppearanceInputs() {
   inputColor.addEventListener("focus", iniciarEdicio);
   inputColor.addEventListener("input", function () {
-    if (selectedFigure) {
-      selectedFigure.color = inputColor.value;
+    if (selectedFigures.length > 0) {
+      selectedFigures.forEach(function (fig) {
+        fig.color = inputColor.value;
+      });
       redraw();
     }
   });
@@ -193,8 +249,12 @@ function bindAppearanceInputs() {
 
   inputSize.addEventListener("focus", iniciarEdicio);
   inputSize.addEventListener("input", function () {
-    if (selectedFigure && selectedFigure.x !== undefined) {
-      selectedFigure.size = Number(inputSize.value) || 50;
+    if (selectedFigures.length > 0) {
+      selectedFigures.forEach(function (fig) {
+        if (fig.x !== undefined) {
+          fig.size = Number(inputSize.value) || 50;
+        }
+      });
       redraw();
     }
   });
@@ -205,8 +265,8 @@ function bindDeleteButtons() {
   document
     .getElementById("btnDeleteSelected")
     .addEventListener("click", function () {
-      if (!selectedFigure) return;
-      eliminarFigura(selectedFigure);
+      if (selectedFigures.length === 0) return;
+      eliminarSeleccionades();
     });
 
   document
@@ -216,7 +276,7 @@ function bindDeleteButtons() {
       guardarPasUndo();
 
       figures = [];
-      selectedFigure = null;
+      selectedFigures = [];
       currentPointsFigure = null;
       redraw();
       renderFigureList();
@@ -253,5 +313,5 @@ function bindEditorEvents() {
 
   bindFormEvents();
   bindCanvasEvents();
-  seleccionarEina("CIRCLE", "btnAddCircle");
+  seleccionarEina("SELECT", "btnSelect");
 }

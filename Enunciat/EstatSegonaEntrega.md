@@ -16,7 +16,7 @@ en el projecte actual:
 
 | Requisit | Estat | Descripció |
 | --- | --- | --- |
-| R11. Selecció múltiple | **Pendent** | Només es pot seleccionar una figura alhora; no hi ha Shift+clic ni selecció per rectangle. |
+| R11. Selecció múltiple | **Acabat** | Shift+clic per afegir o treure figures de la selecció i rectangle de selecció amb l'eina «Seleccionar». Les figures seleccionades es poden moure, esborrar o canviar de color alhora. |
 | R12. Copiar, retallar, enganxar i duplicar | **Pendent** | No s'han trobat accions ni dreceres per copiar, retallar, enganxar o duplicar figures. |
 | R13. Reordenar capes | **Pendent** | La llista no permet arrossegar ni modificar l'ordre de les figures. |
 | R14. Miniatures de figures | **Pendent** | El llistat lateral mostra els noms i metadades de les figures, però no miniatures visuals. |

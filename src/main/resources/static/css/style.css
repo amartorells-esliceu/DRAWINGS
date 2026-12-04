@@ -456,6 +456,24 @@ body > hr {
   min-width: 0;
 }
 
+.figure-list li.selected {
+  background: #e8f1fc;
+  outline: 1px solid #8eb8e7;
+  border-radius: 6px;
+}
+
+#canvas.tool-select {
+  cursor: default;
+}
+
+#canvas.tool-pan {
+  cursor: grab;
+}
+
+#canvas.tool-eyedropper {
+  cursor: crosshair;
+}
+
 .figure-list input {
   flex: 1 1 0;
   width: auto;
