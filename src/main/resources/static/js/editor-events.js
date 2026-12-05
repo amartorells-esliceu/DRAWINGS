@@ -254,7 +254,10 @@ function bindAppearanceInputs() {
       redraw();
     }
   });
-  inputColor.addEventListener("change", acabarEdicio);
+  inputColor.addEventListener("change", function () {
+    acabarEdicio();
+    renderFigureList();
+  });
 
   inputSize.addEventListener("focus", iniciarEdicio);
   inputSize.addEventListener("input", function () {
@@ -267,7 +270,10 @@ function bindAppearanceInputs() {
       redraw();
     }
   });
-  inputSize.addEventListener("change", acabarEdicio);
+  inputSize.addEventListener("change", function () {
+    acabarEdicio();
+    renderFigureList();
+  });
 }
 
 function bindDeleteButtons() {

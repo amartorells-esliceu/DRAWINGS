@@ -153,59 +153,93 @@ function drawSelectionRect(rect) {
 }
 
 function drawFigure(fig) {
+  drawFigureShape(ctx, fig, 3);
+
+  if (isFigureSelected(fig)) drawSelection(fig, (fig.size || 50) / 2);
+}
+
+function drawFigureShape(targetCtx, fig, lineWidth) {
   const half = (fig.size || 50) / 2;
-  ctx.fillStyle = fig.color;
-  ctx.strokeStyle = fig.color;
-  ctx.lineWidth = 3;
+  targetCtx.fillStyle = fig.color;
+  targetCtx.strokeStyle = fig.color;
+  targetCtx.lineWidth = lineWidth || 3;
 
   if (fig.type === "CIRCLE") {
-    ctx.beginPath();
-    ctx.arc(fig.x, fig.y, half, 0, Math.PI * 2);
-    ctx.fill();
+    targetCtx.beginPath();
+    targetCtx.arc(fig.x, fig.y, half, 0, Math.PI * 2);
+    targetCtx.fill();
   } else if (fig.type === "SQUARE") {
-    ctx.fillRect(fig.x - half, fig.y - half, half * 2, half * 2);
+    targetCtx.fillRect(fig.x - half, fig.y - half, half * 2, half * 2);
   } else if (fig.type === "TRIANGLE") {
-    ctx.beginPath();
-    ctx.moveTo(fig.x, fig.y - half);
-    ctx.lineTo(fig.x - half, fig.y + half);
-    ctx.lineTo(fig.x + half, fig.y + half);
-    ctx.closePath();
-    ctx.fill();
+    targetCtx.beginPath();
+    targetCtx.moveTo(fig.x, fig.y - half);
+    targetCtx.lineTo(fig.x - half, fig.y + half);
+    targetCtx.lineTo(fig.x + half, fig.y + half);
+    targetCtx.closePath();
+    targetCtx.fill();
   } else if (fig.type === "STAR") {
-    ctx.beginPath();
+    targetCtx.beginPath();
     for (let j = 0; j < 14; j++) {
       const radius = j % 2 === 0 ? half : half * 0.4;
       const angle = (j * Math.PI) / 7 - Math.PI / 2;
       const x = fig.x + Math.cos(angle) * radius;
       const y = fig.y + Math.sin(angle) * radius;
-      if (j === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      if (j === 0) targetCtx.moveTo(x, y);
+      else targetCtx.lineTo(x, y);
     }
-    ctx.closePath();
-    ctx.fill();
+    targetCtx.closePath();
+    targetCtx.fill();
   } else if (esFiguraDeTraç(fig)) {
     if (!fig.points || fig.points.length === 0) return;
-    drawStrokeFigure(fig);
+    drawStrokeFigure(targetCtx, fig);
   }
-
-  if (isFigureSelected(fig)) drawSelection(fig, half);
 }
 
-function drawStrokeFigure(fig) {
+function drawStrokeFigure(targetCtx, fig) {
   if (fig.type === "POINTS") {
     for (let j = 0; j < fig.points.length; j++) {
-      ctx.beginPath();
-      ctx.arc(fig.points[j].x, fig.points[j].y, 4, 0, Math.PI * 2);
-      ctx.fill();
+      targetCtx.beginPath();
+      targetCtx.arc(fig.points[j].x, fig.points[j].y, 4, 0, Math.PI * 2);
+      targetCtx.fill();
     }
   }
 
-  ctx.beginPath();
-  ctx.moveTo(fig.points[0].x, fig.points[0].y);
+  targetCtx.beginPath();
+  targetCtx.moveTo(fig.points[0].x, fig.points[0].y);
   for (let j = 1; j < fig.points.length; j++) {
-    ctx.lineTo(fig.points[j].x, fig.points[j].y);
+    targetCtx.lineTo(fig.points[j].x, fig.points[j].y);
   }
-  ctx.stroke();
+  targetCtx.stroke();
+}
+
+function renderThumbnail(fig, thumbCanvas) {
+  const size = 40;
+  const dpr = window.devicePixelRatio || 1;
+  thumbCanvas.width = Math.round(size * dpr);
+  thumbCanvas.height = Math.round(size * dpr);
+  thumbCanvas.style.width = size + "px";
+  thumbCanvas.style.height = size + "px";
+
+  const thumbCtx = thumbCanvas.getContext("2d");
+  thumbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  thumbCtx.clearRect(0, 0, size, size);
+
+  const limits = obtenirLimitsFigura(fig);
+  const width = Math.max(limits.maxX - limits.minX, 20);
+  const height = Math.max(limits.maxY - limits.minY, 20);
+  const padding = 5;
+  const scale = Math.min(
+    (size - padding * 2) / width,
+    (size - padding * 2) / height,
+  );
+  const offsetX = (size - width * scale) / 2 - limits.minX * scale;
+  const offsetY = (size - height * scale) / 2 - limits.minY * scale;
+
+  thumbCtx.save();
+  thumbCtx.translate(offsetX, offsetY);
+  thumbCtx.scale(scale, scale);
+  drawFigureShape(thumbCtx, fig, 2 / scale);
+  thumbCtx.restore();
 }
 
 function drawSelection(fig, half) {

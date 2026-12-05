@@ -74,6 +74,12 @@ function renderFigureList() {
       li.appendChild(dragHandle);
     }
 
+    const thumb = document.createElement("canvas");
+    thumb.className = "figure-thumb";
+    thumb.title = "Miniatura de " + fig.name;
+    renderThumbnail(fig, thumb);
+    li.appendChild(thumb);
+
     const input = document.createElement("input");
     input.type = "text";
     input.value = fig.name;
