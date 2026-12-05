@@ -439,6 +439,14 @@ body > hr {
 
 .figure-panel {
   align-content: start;
+  flex: 0 1 240px;
+}
+
+.panel-hint {
+  margin: 0 0 8px;
+  color: #64748b;
+  font-size: 0.76rem;
+  line-height: 1.3;
 }
 
 .figure-list {
@@ -460,6 +468,44 @@ body > hr {
   background: #e8f1fc;
   outline: 1px solid #8eb8e7;
   border-radius: 6px;
+}
+
+.figure-list li.dragging {
+  opacity: 0.5;
+}
+
+.figure-list li.drop-target {
+  outline: 2px dashed #1769aa;
+  outline-offset: 1px;
+}
+
+.drag-handle {
+  flex: 0 0 auto;
+  color: #94a3b8;
+  cursor: grab;
+  user-select: none;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.layer-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.layer-button {
+  min-height: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 0.62rem;
+  line-height: 1;
 }
 
 #canvas.tool-select {

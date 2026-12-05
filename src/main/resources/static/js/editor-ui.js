@@ -47,13 +47,32 @@ function actualitzarSeleccioLlista() {
 function renderFigureList() {
   figureList.innerHTML = "";
 
-  for (let i = 0; i < figures.length; i++) {
+  // Es mostra de dalt (davant) a baix (darrere), com en un editor de capes.
+  for (let i = figures.length - 1; i >= 0; i--) {
     const fig = figures[i];
     if (!fig.name) fig.name = "Figura " + (i + 1);
 
     const li = document.createElement("li");
     li.dataset.index = String(i);
     li.classList.toggle("selected", isFigureSelected(fig));
+
+    if (form) {
+      const dragHandle = document.createElement("span");
+      dragHandle.className = "drag-handle";
+      dragHandle.textContent = "⠿";
+      dragHandle.draggable = true;
+      dragHandle.title = "Arrossega per canviar la capa";
+      dragHandle.setAttribute("aria-label", "Reordenar " + fig.name);
+      dragHandle.addEventListener("dragstart", function (event) {
+        event.dataTransfer.setData("text/plain", String(i));
+        event.dataTransfer.effectAllowed = "move";
+        li.classList.add("dragging");
+      });
+      dragHandle.addEventListener("dragend", function () {
+        li.classList.remove("dragging");
+      });
+      li.appendChild(dragHandle);
+    }
 
     const input = document.createElement("input");
     input.type = "text";
@@ -82,6 +101,32 @@ function renderFigureList() {
     li.appendChild(input);
 
     if (form) {
+      const layerButtons = document.createElement("span");
+      layerButtons.className = "layer-buttons";
+
+      const frontButton = document.createElement("button");
+      frontButton.type = "button";
+      frontButton.className = "layer-button";
+      frontButton.textContent = "▲";
+      frontButton.title = "Portar endavant";
+      frontButton.setAttribute("aria-label", "Portar endavant " + fig.name);
+      frontButton.addEventListener("click", function () {
+        moureCapa(fig, 1);
+      });
+
+      const backButton = document.createElement("button");
+      backButton.type = "button";
+      backButton.className = "layer-button";
+      backButton.textContent = "▼";
+      backButton.title = "Enviar enrere";
+      backButton.setAttribute("aria-label", "Enviar enrere " + fig.name);
+      backButton.addEventListener("click", function () {
+        moureCapa(fig, -1);
+      });
+
+      layerButtons.append(frontButton, backButton);
+      li.appendChild(layerButtons);
+
       const deleteButton = document.createElement("button");
       deleteButton.type = "button";
       deleteButton.className = "figure-delete-button";
@@ -92,10 +137,54 @@ function renderFigureList() {
         eliminarFigura(fig);
       });
       li.appendChild(deleteButton);
+
+      li.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        li.classList.add("drop-target");
+      });
+      li.addEventListener("dragleave", function () {
+        li.classList.remove("drop-target");
+      });
+      li.addEventListener("drop", function (event) {
+        event.preventDefault();
+        li.classList.remove("drop-target");
+        const from = Number(event.dataTransfer.getData("text/plain"));
+        const to = Number(li.dataset.index);
+        if (
+          Number.isInteger(from) &&
+          from >= 0 &&
+          from < figures.length &&
+          Number.isInteger(to)
+        ) {
+          reordenarFigura(from, to);
+        }
+      });
     }
 
     figureList.appendChild(li);
   }
+}
+
+function reordenarFigura(from, to) {
+  if (from === to) return;
+  if (from < 0 || to < 0 || from >= figures.length || to >= figures.length) {
+    return;
+  }
+
+  guardarPasUndo();
+  const figura = figures.splice(from, 1)[0];
+  figures.splice(to, 0, figura);
+
+  redraw();
+  renderFigureList();
+  saveDrawing();
+}
+
+function moureCapa(fig, direccio) {
+  const from = figures.indexOf(fig);
+  if (from === -1) return;
+  reordenarFigura(from, from + direccio);
 }
 
 function eliminarFigura(fig) {
