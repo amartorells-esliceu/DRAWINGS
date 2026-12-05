@@ -1,3 +1,7 @@
+function hasMultiSelectModifier(event) {
+  return event.shiftKey || event.ctrlKey || event.metaKey;
+}
+
 function findClickedFigure(pos) {
   for (let i = figures.length - 1; i >= 0; i--) {
     const fig = figures[i];
@@ -108,7 +112,7 @@ function handleCanvasMouseDown(event) {
 
   const clicked = findClickedFigure(pos);
   if (clicked) {
-    if (event.shiftKey) {
+    if (hasMultiSelectModifier(event)) {
       toggleFigureSelection(clicked);
       return;
     }
@@ -128,15 +132,15 @@ function handleCanvasMouseDown(event) {
   }
 
   if (toolMode === "draw") {
-    if (!event.shiftKey) clearSelection();
+    if (!hasMultiSelectModifier(event)) clearSelection();
     guardarPasUndo();
     addFigureAt(pos);
     return;
   }
 
   // Eina de selecció: comença un rectangle de selecció.
-  if (!event.shiftKey) clearSelection();
-  selectionBase = event.shiftKey ? selectedFigures.slice() : [];
+  if (!hasMultiSelectModifier(event)) clearSelection();
+  selectionBase = hasMultiSelectModifier(event) ? selectedFigures.slice() : [];
   isSelecting = true;
   selectionStart = pos;
   selectionRect = normalitzarRect(pos, pos);
