@@ -52,6 +52,40 @@ function gestionarEscape() {
   }
 }
 
+function gestionarDreceresControl(event) {
+  const accions = {
+    c: copiarSeleccio,
+    x: retallarSeleccio,
+    v: enganxarFigures,
+    d: duplicarSeleccio,
+    a: () => setSelectedFigures(figures.slice()),
+    z: () => (event.shiftKey ? redoDrawing() : undoDrawing()),
+    y: redoDrawing,
+  };
+
+  const accio = accions[event.key.toLowerCase()];
+  if (!accio) return;
+  event.preventDefault();
+  accio();
+}
+
+function gestionarTeclesFletxa(event) {
+  if (!selectedFigures.length) return;
+
+  const direccions = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+  const direccio = direccions[event.key];
+  if (!direccio) return;
+
+  event.preventDefault();
+  const pas = event.shiftKey ? 10 : 1;
+  desplacarSeleccio(direccio[0] * pas, direccio[1] * pas);
+}
+
 function handleEditorKeyDown(event) {
   if (event.key === "Escape") {
     gestionarEscape();
@@ -75,21 +109,7 @@ function handleEditorKeyDown(event) {
   }
 
   if (event.ctrlKey || event.metaKey) {
-    const accionsCtrl = {
-      c: copiarSeleccio,
-      x: retallarSeleccio,
-      v: enganxarFigures,
-      d: duplicarSeleccio,
-      a: () => setSelectedFigures(figures.slice()),
-      z: () => (event.shiftKey ? redoDrawing() : undoDrawing()),
-      y: redoDrawing,
-    };
-
-    const accio = accionsCtrl[event.key.toLowerCase()];
-    if (accio) {
-      event.preventDefault();
-      accio();
-    }
+    gestionarDreceresControl(event);
     return;
   }
 
@@ -99,19 +119,7 @@ function handleEditorKeyDown(event) {
     return;
   }
 
-  const direccions = {
-    ArrowLeft: [-1, 0],
-    ArrowRight: [1, 0],
-    ArrowUp: [0, -1],
-    ArrowDown: [0, 1],
-  };
-
-  const dir = direccions[event.key];
-  if (dir && selectedFigures.length > 0) {
-    event.preventDefault();
-    const pas = event.shiftKey ? 10 : 1;
-    desplacarSeleccio(dir[0] * pas, dir[1] * pas);
-  }
+  gestionarTeclesFletxa(event);
 }
 
 function handleEditorKeyUp(event) {
