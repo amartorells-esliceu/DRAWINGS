@@ -1,16 +1,20 @@
 function obtenirEstatActual() {
   return JSON.stringify({
-    figures: figures,
+    figures,
     width: canvas.width,
     height: canvas.height,
     name: form ? form.inputName.value : "",
   });
 }
 
+function registrarPas(estatJson) {
+  undoStack.push(estatJson);
+  redoStack.length = 0;
+}
+
 function guardarPasUndo() {
   estatAbansEditar = null;
-  undoStack.push(obtenirEstatActual());
-  redoStack.length = 0;
+  registrarPas(obtenirEstatActual());
 }
 
 function iniciarEdicio() {
@@ -23,11 +27,24 @@ function acabarEdicio() {
   const estatAnterior = estatAbansEditar;
   const estatActual = obtenirEstatActual();
   estatAbansEditar = estatActual;
+
   if (estatAnterior !== estatActual) {
-    undoStack.push(estatAnterior);
-    redoStack.length = 0;
+    registrarPas(estatAnterior);
     saveDrawing();
   }
+}
+
+function reiniciarEstatInteraccio() {
+  selectedFigures = [];
+  currentPointsFigure = null;
+  currentFreehandFigure = null;
+  isDragging = false;
+  isDrawing = false;
+  isSelecting = false;
+  selectionStart = null;
+  selectionRect = null;
+  selectionBase = [];
+  estatAbansEditar = null;
 }
 
 function aplicarEstat(estatJson) {
@@ -37,36 +54,26 @@ function aplicarEstat(estatJson) {
   canvas.height = estat.height;
   resizeCanvasDisplay();
 
-  form.inputName.value = estat.name;
-  inputCanvasWidth.value = estat.width;
-  inputCanvasHeight.value = estat.height;
+  if (form?.inputName) form.inputName.value = estat.name;
+  if (inputCanvasWidth) inputCanvasWidth.value = estat.width;
+  if (inputCanvasHeight) inputCanvasHeight.value = estat.height;
 
-  selectedFigures = [];
-  currentPointsFigure = null;
-  isDragging = false;
-  isDrawing = false;
-  isSelecting = false;
-  selectionStart = null;
-  selectionRect = null;
-  selectionBase = [];
-  currentFreehandFigure = null;
-  estatAbansEditar = null;
-
+  reiniciarEstatInteraccio();
   redraw();
   renderFigureList();
   saveDrawing();
 }
 
+function moureHistorial(origen, desti) {
+  if (origen.length === 0) return;
+  desti.push(obtenirEstatActual());
+  aplicarEstat(origen.pop());
+}
+
 function undoDrawing() {
-  if (undoStack.length === 0) return;
-  redoStack.push(obtenirEstatActual());
-  const anterior = undoStack.pop();
-  aplicarEstat(anterior);
+  moureHistorial(undoStack, redoStack);
 }
 
 function redoDrawing() {
-  if (redoStack.length === 0) return;
-  undoStack.push(obtenirEstatActual());
-  const seguent = redoStack.pop();
-  aplicarEstat(seguent);
+  moureHistorial(redoStack, undoStack);
 }

@@ -1,90 +1,72 @@
 function esCampEditable(target) {
   if (!target) return false;
-  const tag = target.tagName;
-  return (
-    tag === "INPUT" ||
-    tag === "TEXTAREA" ||
-    tag === "SELECT" ||
-    target.isContentEditable === true
-  );
+  return ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable === true;
 }
 
 function esControlInteractiu(target) {
-  if (!target) return false;
-  const tag = target.tagName;
-  return tag === "BUTTON" || tag === "A" || tag === "SUMMARY";
+  return Boolean(target && ["BUTTON", "A", "SUMMARY"].includes(target.tagName));
+}
+
+function obtenirDialogAjuda() {
+  return document.getElementById("helpDialog");
 }
 
 function obrirAjuda() {
-  const dialog = document.getElementById("helpDialog");
-  if (!dialog) return;
-  if (typeof dialog.showModal === "function") {
-    if (!dialog.open) dialog.showModal();
-  } else {
-    dialog.setAttribute("open", "");
-  }
+  const dialog = obtenirDialogAjuda();
+  if (!dialog || dialog.open) return;
+  dialog.showModal ? dialog.showModal() : dialog.setAttribute("open", "");
 }
 
 function tancarAjuda() {
-  const dialog = document.getElementById("helpDialog");
+  const dialog = obtenirDialogAjuda();
   if (!dialog) return;
-  if (typeof dialog.close === "function" && dialog.open) {
-    dialog.close();
-  } else {
-    dialog.removeAttribute("open");
-  }
+  dialog.close && dialog.open ? dialog.close() : dialog.removeAttribute("open");
 }
 
 function alternarAjuda() {
-  const dialog = document.getElementById("helpDialog");
-  if (!dialog) return;
-  if (dialog.open) {
-    tancarAjuda();
-  } else {
-    obrirAjuda();
-  }
+  const dialog = obtenirDialogAjuda();
+  if (dialog) dialog.open ? tancarAjuda() : obrirAjuda();
 }
 
 function desplacarSeleccio(dx, dy) {
   if (selectedFigures.length === 0) return;
 
   guardarPasUndo();
-  selectedFigures.forEach(function (fig) {
-    aplicarDesplacament(fig, dx, dy);
-  });
+  selectedFigures.forEach((fig) => aplicarDesplacament(fig, dx, dy));
   redraw();
   renderFigureList();
   saveDrawing();
 }
 
+function gestionarEscape() {
+  tancarAjuda();
+  if (toolMode === "eyedropper" || toolMode === "pan") {
+    seleccionarEina("SELECT", "btnSelect");
+  }
+  if (isSelecting) {
+    isSelecting = false;
+    selectionStart = null;
+    selectionRect = null;
+    selectionBase = [];
+    redraw();
+  }
+}
+
 function handleEditorKeyDown(event) {
   if (event.key === "Escape") {
-    tancarAjuda();
-    if (toolMode === "eyedropper" || toolMode === "pan") {
-      seleccionarEina("SELECT", "btnSelect");
-    }
-    if (isSelecting) {
-      isSelecting = false;
-      selectionStart = null;
-      selectionRect = null;
-      selectionBase = [];
-      redraw();
-    }
+    gestionarEscape();
     return;
   }
 
+  if (esCampEditable(event.target)) return;
+
   if (event.key === "?" || (event.key === "/" && event.shiftKey)) {
-    if (esCampEditable(event.target)) return;
     event.preventDefault();
     alternarAjuda();
     return;
   }
 
-  if (!form) return;
-  if (esCampEditable(event.target)) return;
-
-  const dialog = document.getElementById("helpDialog");
-  if (dialog && dialog.open) return;
+  if (!form || obtenirDialogAjuda()?.open) return;
 
   if (event.code === "Space" && !esControlInteractiu(event.target)) {
     isSpaceDown = true;
@@ -92,95 +74,59 @@ function handleEditorKeyDown(event) {
     return;
   }
 
-  const ambCtrl = event.ctrlKey || event.metaKey;
-  const tecla = event.key.toLowerCase();
+  if (event.ctrlKey || event.metaKey) {
+    const accionsCtrl = {
+      c: copiarSeleccio,
+      x: retallarSeleccio,
+      v: enganxarFigures,
+      d: duplicarSeleccio,
+      a: () => setSelectedFigures(figures.slice()),
+      z: () => (event.shiftKey ? redoDrawing() : undoDrawing()),
+      y: redoDrawing,
+    };
 
-  if (ambCtrl) {
-    if (tecla === "c") {
+    const accio = accionsCtrl[event.key.toLowerCase()];
+    if (accio) {
       event.preventDefault();
-      copiarSeleccio();
-      return;
-    }
-    if (tecla === "x") {
-      event.preventDefault();
-      retallarSeleccio();
-      return;
-    }
-    if (tecla === "v") {
-      event.preventDefault();
-      enganxarFigures();
-      return;
-    }
-    if (tecla === "d") {
-      event.preventDefault();
-      duplicarSeleccio();
-      return;
-    }
-    if (tecla === "a") {
-      event.preventDefault();
-      setSelectedFigures(figures.slice());
-      return;
-    }
-    if (tecla === "z") {
-      event.preventDefault();
-      if (event.shiftKey) {
-        redoDrawing();
-      } else {
-        undoDrawing();
-      }
-      return;
-    }
-    if (tecla === "y") {
-      event.preventDefault();
-      redoDrawing();
-      return;
-    }
-  }
-
-  if (event.key === "Delete" || event.key === "Backspace") {
-    if (selectedFigures.length > 0) {
-      event.preventDefault();
-      eliminarSeleccionades();
+      accio();
     }
     return;
   }
 
-  if (event.key.indexOf("Arrow") === 0) {
-    if (selectedFigures.length === 0) return;
+  if ((event.key === "Delete" || event.key === "Backspace") && selectedFigures.length > 0) {
     event.preventDefault();
+    eliminarSeleccionades();
+    return;
+  }
 
+  const direccions = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+
+  const dir = direccions[event.key];
+  if (dir && selectedFigures.length > 0) {
+    event.preventDefault();
     const pas = event.shiftKey ? 10 : 1;
-    if (event.key === "ArrowLeft") desplacarSeleccio(-pas, 0);
-    else if (event.key === "ArrowRight") desplacarSeleccio(pas, 0);
-    else if (event.key === "ArrowUp") desplacarSeleccio(0, -pas);
-    else if (event.key === "ArrowDown") desplacarSeleccio(0, pas);
+    desplacarSeleccio(dir[0] * pas, dir[1] * pas);
   }
 }
 
 function handleEditorKeyUp(event) {
-  if (event.code === "Space") {
-    isSpaceDown = false;
-  }
+  if (event.code === "Space") isSpaceDown = false;
 }
 
 function bindKeyboardShortcuts() {
   document.addEventListener("keydown", handleEditorKeyDown);
   document.addEventListener("keyup", handleEditorKeyUp);
 
-  const helpButton = document.getElementById("btnHelp");
-  if (helpButton) {
-    helpButton.addEventListener("click", alternarAjuda);
-  }
+  document.getElementById("btnHelp")?.addEventListener("click", alternarAjuda);
+  document.getElementById("btnCloseHelp")?.addEventListener("click", tancarAjuda);
 
-  const closeButton = document.getElementById("btnCloseHelp");
-  if (closeButton) {
-    closeButton.addEventListener("click", tancarAjuda);
-  }
-
-  const dialog = document.getElementById("helpDialog");
-  if (dialog) {
-    dialog.addEventListener("click", function (event) {
-      if (event.target === dialog) tancarAjuda();
-    });
-  }
+  const dialog = obtenirDialogAjuda();
+  dialog?.addEventListener("click", (event) => {
+    if (event.target === dialog) tancarAjuda();
+  });
 }
