@@ -14,6 +14,7 @@ function findClickedFigure(pos) {
 
 function startFreehandFigure(pos) {
   isDrawing = true;
+  afegirColorRecent(inputColor.value);
   currentFreehandFigure = {
     name: "Traç " + (figures.length + 1),
     type: "FREEHAND",
@@ -26,6 +27,7 @@ function startFreehandFigure(pos) {
 
 function addPoint(pos) {
   if (!currentPointsFigure) {
+    afegirColorRecent(inputColor.value);
     currentPointsFigure = {
       name: "Punts " + (figures.length + 1),
       type: "POINTS",
@@ -41,6 +43,7 @@ function addPoint(pos) {
 }
 
 function addShape(pos) {
+  afegirColorRecent(inputColor.value);
   figures.push({
     name: currentType + " " + (figures.length + 1),
     type: currentType,
@@ -67,6 +70,16 @@ function addFigureAt(pos) {
 function handleCanvasMouseDown(event) {
   const pos = getMousePos(event);
   if (!pos) return;
+
+  if (toolMode === "eyedropper") {
+    const color = agafarColorDeCanvas(pos);
+    if (color) {
+      inputColor.value = color;
+      afegirColorRecent(color);
+    }
+    seleccionarEina("SELECT", "btnSelect");
+    return;
+  }
 
   const clicked = findClickedFigure(pos);
   if (clicked) {
@@ -182,6 +195,11 @@ function bindToolButtons() {
     seleccionarEina("SELECT", "btnSelect");
   });
   document
+    .getElementById("btnEyedropper")
+    .addEventListener("click", function () {
+      seleccionarEina("EYEDROPPER", "btnEyedropper");
+    });
+  document
     .getElementById("btnAddCircle")
     .addEventListener("click", function () {
       seleccionarEina("CIRCLE", "btnAddCircle");
@@ -256,6 +274,7 @@ function bindAppearanceInputs() {
   });
   inputColor.addEventListener("change", function () {
     acabarEdicio();
+    afegirColorRecent(inputColor.value);
     renderFigureList();
   });
 

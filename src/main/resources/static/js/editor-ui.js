@@ -2,6 +2,110 @@ function isFigureSelected(fig) {
   return selectedFigures.indexOf(fig) !== -1;
 }
 
+const COLORS_RECENTS_PER_DEFECTE = [
+  "#0000ff",
+  "#e11d48",
+  "#16a34a",
+  "#f59e0b",
+  "#7c3aed",
+  "#0891b2",
+  "#db2777",
+  "#4b5563",
+  "#000000",
+  "#ffffff",
+];
+
+function carregarColorsRecents() {
+  try {
+    const desats = JSON.parse(
+      localStorage.getItem("drawings.recentColors") || "null",
+    );
+    if (Array.isArray(desats) && desats.length > 0) {
+      return desats.slice(0, 10);
+    }
+  } catch (error) {
+    // Si no es pot llegir, es fan servir els colors per defecte.
+  }
+  return COLORS_RECENTS_PER_DEFECTE.slice();
+}
+
+function desarColorsRecents() {
+  try {
+    localStorage.setItem("drawings.recentColors", JSON.stringify(recentColors));
+  } catch (error) {
+    // La memòria cau del navegador pot estar plena o desactivada.
+  }
+}
+
+function afegirColorRecent(color) {
+  if (!color) return;
+  const normalitzat = String(color).toLowerCase();
+  recentColors = recentColors.filter(function (c) {
+    return String(c).toLowerCase() !== normalitzat;
+  });
+  recentColors.unshift(normalitzat);
+  recentColors = recentColors.slice(0, 10);
+  desarColorsRecents();
+  renderRecentColors();
+}
+
+function renderRecentColors() {
+  const container = document.getElementById("recentColors");
+  if (!container) return;
+
+  container.innerHTML = "";
+  recentColors.forEach(function (color, index) {
+    const swatch = document.createElement("button");
+    swatch.type = "button";
+    swatch.className = "recent-color";
+    swatch.style.backgroundColor = color;
+    swatch.title = "Color recent " + (index + 1) + ": " + color;
+    swatch.setAttribute("aria-label", "Usar el color " + color);
+    swatch.addEventListener("click", function () {
+      aplicarColor(color);
+    });
+    container.appendChild(swatch);
+  });
+}
+
+function aplicarColor(color) {
+  inputColor.value = color;
+  if (selectedFigures.length > 0) {
+    iniciarEdicio();
+    selectedFigures.forEach(function (fig) {
+      fig.color = color;
+    });
+    acabarEdicio();
+    redraw();
+    renderFigureList();
+  }
+  afegirColorRecent(color);
+}
+
+function rgbAHex(r, g, b) {
+  return (
+    "#" +
+    [r, g, b]
+      .map(function (valor) {
+        return valor.toString(16).padStart(2, "0");
+      })
+      .join("")
+  );
+}
+
+function agafarColorDeCanvas(pos) {
+  const figura = findClickedFigure(pos);
+  if (figura && figura.color) return figura.color;
+
+  try {
+    const dades = ctx.getImageData(pos.x, pos.y, 1, 1).data;
+    if (dades[3] > 0) return rgbAHex(dades[0], dades[1], dades[2]);
+  } catch (error) {
+    // El canvas pot no permetre llegir píxels en alguns navegadors.
+  }
+  return null;
+}
+
 function setSelectedFigures(list) {
   const unique = [];
   list.forEach(function (fig) {

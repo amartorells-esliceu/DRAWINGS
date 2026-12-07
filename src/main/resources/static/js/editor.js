@@ -22,6 +22,7 @@ try {
 } catch (error) {
   clipboardFigures = [];
 }
+let recentColors = carregarColorsRecents();
 const undoStack = [];
 const redoStack = [];
 
@@ -84,6 +85,7 @@ window.addEventListener("popstate", function () {
 
 redraw();
 renderFigureList();
+renderRecentColors();
 resizeCanvasDisplay();
 seleccionarEina("SELECT", "btnSelect");
 
