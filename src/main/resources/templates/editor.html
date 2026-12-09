@@ -77,6 +77,23 @@
           <button id="btnRedo" type="button">↪️ Refer</button>
           <span id="saveStatus"></span>
         </div>
+        <span class="panel-toggle-separator" aria-hidden="true">|</span>
+        <div class="action-group zoom-actions">
+          <button id="btnZoomOut" type="button" title="Allunyar el canvas">
+            ➖
+          </button>
+          <span id="zoomLevel" class="zoom-level" aria-live="polite">100%</span>
+          <button id="btnZoomIn" type="button" title="Apropar el canvas">
+            ➕
+          </button>
+          <button
+            id="btnZoomReset"
+            type="button"
+            title="Restablir el zoom i la posició"
+          >
+            1:1
+          </button>
+        </div>
       </div>
     </form>
 
@@ -89,6 +106,9 @@
         <div class="tool-buttons">
           <button id="btnSelect" title="Seleccionar i arrossegar figures (rectangle de selecció)">
             🖱️ Seleccionar
+          </button>
+          <button id="btnPan" title="Desplaçar el canvas (o botó central del ratolí)">
+            ✋ Moure
           </button>
           <button id="btnAddCircle">🔵 Cercle</button>
           <button id="btnAddSquare">🟦 Quadrat</button>

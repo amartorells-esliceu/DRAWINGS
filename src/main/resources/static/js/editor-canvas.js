@@ -1,13 +1,9 @@
 function getMousePos(event) {
   const rect = canvas.getBoundingClientRect();
-  const contentWidth = canvas.clientWidth;
-  const contentHeight = canvas.clientHeight;
-  const x =
-    ((event.clientX - rect.left - canvas.clientLeft) / contentWidth) *
-    canvas.width;
-  const y =
-    ((event.clientY - rect.top - canvas.clientTop) / contentHeight) *
-    canvas.height;
+  if (rect.width === 0 || rect.height === 0) return null;
+
+  const x = ((event.clientX - rect.left) / rect.width) * canvas.width;
+  const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
 
   if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) return null;
 
@@ -15,6 +11,53 @@ function getMousePos(event) {
     x: Math.min(canvas.width - 1, Math.round(x)),
     y: Math.min(canvas.height - 1, Math.round(y)),
   };
+}
+
+function clampZoom(zoom) {
+  return Math.max(0.25, Math.min(8, zoom));
+}
+
+function applyViewTransform() {
+  canvas.style.transform =
+    "translate(" +
+    view.panX +
+    "px, " +
+    view.panY +
+    "px) scale(" +
+    view.zoom +
+    ")";
+
+  const label = document.getElementById("zoomLevel");
+  if (label) label.textContent = Math.round(view.zoom * 100) + "%";
+}
+
+function zoomAtCursor(clientX, clientY, factor) {
+  const oldZoom = view.zoom;
+  const newZoom = clampZoom(oldZoom * factor);
+  if (newZoom === oldZoom) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const baseLeft = rect.left - view.panX;
+  const baseTop = rect.top - view.panY;
+  const cursorX = clientX - baseLeft;
+  const cursorY = clientY - baseTop;
+
+  view.panX = cursorX - (cursorX - view.panX) * (newZoom / oldZoom);
+  view.panY = cursorY - (cursorY - view.panY) * (newZoom / oldZoom);
+  view.zoom = newZoom;
+  applyViewTransform();
+}
+
+function zoomCentered(factor) {
+  const rect = canvas.getBoundingClientRect();
+  zoomAtCursor(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+}
+
+function resetView() {
+  view.zoom = 1;
+  view.panX = 0;
+  view.panY = 0;
+  applyViewTransform();
 }
 
 function resizeCanvasDisplay() {
