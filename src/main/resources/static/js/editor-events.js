@@ -68,6 +68,18 @@ function addFigureAt(pos) {
 }
 
 function handleCanvasMouseDown(event) {
+  if (event.pointerType && event.pointerType !== "mouse") {
+    event.preventDefault();
+  }
+
+  if (canvas.setPointerCapture && event.pointerId !== undefined) {
+    try {
+      canvas.setPointerCapture(event.pointerId);
+    } catch (error) {
+      // El punter pot haver-se alliberat abans de capturar-lo.
+    }
+  }
+
   if (toolMode === "pan" || event.button === 1 || isSpaceDown) {
     event.preventDefault();
     isPanning = true;
@@ -406,10 +418,14 @@ function handleCanvasWheel(event) {
 }
 
 function bindCanvasEvents() {
-  canvas.addEventListener("mousedown", handleCanvasMouseDown);
-  window.addEventListener("mousemove", handleCanvasMouseMove);
-  window.addEventListener("mouseup", handleCanvasMouseUp);
+  canvas.addEventListener("pointerdown", handleCanvasMouseDown);
+  window.addEventListener("pointermove", handleCanvasMouseMove);
+  window.addEventListener("pointerup", handleCanvasMouseUp);
+  window.addEventListener("pointercancel", handleCanvasMouseUp);
   canvas.addEventListener("wheel", handleCanvasWheel, { passive: false });
+  canvas.addEventListener("contextmenu", function (event) {
+    event.preventDefault();
+  });
 }
 
 function bindEditorEvents() {

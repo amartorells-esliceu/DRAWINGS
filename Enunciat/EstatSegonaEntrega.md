@@ -26,4 +26,4 @@ en el projecte actual:
 | R17. Tornar a una versió de l'historial | **Acabat** | Clicar una versió l'obre a l'editor i el botó «Restaurar» crea una versió nova amb l'estat exacte d'aquell moment. |
 | R18. Exportar i importar SVG/JSON | **Acabat** | Botons per exportar el dibuix a SVG i a JSON (nom, dimensions i figures) i per importar figures des d'un fitxer JSON. |
 | R19. Dreceres i panell d'ajuda | **Acabat** | Dreceres Del/Retrocés, Ctrl+C/X/V/D, Ctrl+Z/Y, Ctrl+A i fletxes per moure la selecció. El panell d'ajuda s'obre amb `?` o amb el botó «Ajuda» i llista totes les dreceres. |
-| R20. Ús des de tauleta o mòbil | **Començat** | Hi ha ajustos responsive i càlcul de posició segons la mida del canvas, però els esdeveniments principals es basen principalment en ratolí. |
+| R20. Ús des de tauleta o mòbil | **Acabat** | El canvas usa pointer events (ratolí, dit i llapis), de manera que es pot dibuixar, seleccionar i arrossegar figures amb el dit. Els controls de zoom, pan, capes, porta-retalls i exportació també són accessibles amb botons. |
