@@ -17,8 +17,8 @@ en el projecte actual:
 | Requisit | Estat | Descripció |
 | --- | --- | --- |
 | R10. Historial de canvis | **Acabat** | Cada desament crea una versió i el panell «Versions» de l'editor mostra l'historial del dibuix. |
-| R11. Selecció múltiple | **Acabat** | Shift+clic per afegir o treure figures de la selecció i rectangle de selecció amb l'eina «Seleccionar». Les figures seleccionades es poden moure, esborrar o canviar de color alhora. |
-| R12. Copiar, retallar, enganxar i duplicar | **Acabat** | Accions i botons per copiar, retallar, enganxar i duplicar la selecció. El porta-retalls es conserva al `localStorage`. |
+| R11. Selecció múltiple | **Acabat** | Ctrl/Cmd+clic o Shift+clic afegeix o treu figures de la selecció i l'eina «Seleccionar» permet afegir-ne amb un rectangle. Es poden moure arrossegant o amb les fletxes, esborrar amb Del/Retrocés i canviar de color en bloc. |
+| R12. Copiar, retallar, enganxar i duplicar | **Acabat** | Botons i dreceres Ctrl+C/X/V/D per copiar, retallar, enganxar i duplicar la selecció. El porta-retalls persisteix al `localStorage`; les figures enganxades o duplicades queden seleccionades i desplaçades per distingir-les de les originals. |
 | R13. Reordenar capes | **Acabat** | La llista de figures mostra les capes de davant a darrere i permet arrossegar-les (⠿) per canviar l'ordre, amb botons ▲/▼ addicionals. |
 | R14. Miniatures de figures | **Acabat** | Cada entrada del llistat de figures mostra una miniatura generada en un canvas a partir de la forma, el color i les dimensions reals. |
 | R15. Comptagotes i 10 colors recents | **Acabat** | Botó de comptagotes per agafar el color d'una figura o d'un píxel del canvas i paleta amb els 10 colors recents, desada al `localStorage`. |
