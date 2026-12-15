@@ -29,7 +29,7 @@ function exportarJSON() {
     name: form ? form.inputName.value : "",
     width: canvas.width,
     height: canvas.height,
-    figures: figures,
+    figures,
   };
 
   const jsonText = JSON.stringify(dades, null, 2);
@@ -137,21 +137,20 @@ function normalitzarFiguraImportada(figura, index) {
 function aplicarPropietatsDibuixImportat(dades) {
   if (Array.isArray(dades) || !dades) return;
 
-  const amplada = Number(dades.width);
-  if (Number.isInteger(amplada) && amplada > 0) {
-    canvas.width = amplada;
-    if (inputCanvasWidth) inputCanvasWidth.value = amplada;
-  }
-
-  const alcada = Number(dades.height);
-  if (Number.isInteger(alcada) && alcada > 0) {
-    canvas.height = alcada;
-    if (inputCanvasHeight) inputCanvasHeight.value = alcada;
-  }
+  aplicarDimensioImportada("width", dades.width, inputCanvasWidth);
+  aplicarDimensioImportada("height", dades.height, inputCanvasHeight);
 
   if (typeof dades.name === "string" && form?.inputName) {
     form.inputName.value = dades.name;
   }
+}
+
+function aplicarDimensioImportada(propietat, valor, input) {
+  valor = Number(valor);
+  if (!Number.isInteger(valor) || valor <= 0) return;
+
+  canvas[propietat] = valor;
+  if (input) input.value = valor;
 }
 
 function aplicarDadesImportades(dades) {

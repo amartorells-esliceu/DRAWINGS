@@ -119,6 +119,53 @@ function actualitzarSeleccioLlista() {
   });
 }
 
+function crearControlCapa(fig, className, text, title, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = text;
+  button.title = title;
+  button.setAttribute("aria-label", `${title} ${fig.name}`);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function crearBotonsCapa(fig) {
+  const layerButtons = document.createElement("span");
+  layerButtons.className = "layer-buttons";
+  [
+    ["▲", "Portar endavant", 1],
+    ["▼", "Enviar enrere", -1],
+  ].forEach(([text, title, dir]) => {
+    layerButtons.appendChild(
+      crearControlCapa(fig, "layer-button", text, title, () => moureCapa(fig, dir)),
+    );
+  });
+
+  return [
+    layerButtons,
+    crearControlCapa(fig, "figure-delete-button", "🗑️", "Eliminar figura", () => eliminarFigura(fig)),
+  ];
+}
+
+function bindLayerDrop(li) {
+  li.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    li.classList.add("drop-target");
+  });
+  li.addEventListener("dragleave", () => li.classList.remove("drop-target"));
+  li.addEventListener("drop", (event) => {
+    event.preventDefault();
+    li.classList.remove("drop-target");
+    const from = Number(event.dataTransfer.getData("text/plain"));
+    const to = Number(li.dataset.index);
+    if (Number.isInteger(from) && from >= 0 && from < figures.length && Number.isInteger(to)) {
+      reordenarFigura(from, to);
+    }
+  });
+}
+
 function crearElementCapa(fig, index) {
   const li = document.createElement("li");
   const selected = isFigureSelected(fig);
@@ -166,48 +213,8 @@ function crearElementCapa(fig, index) {
   li.appendChild(input);
 
   if (form) {
-    const layerButtons = document.createElement("span");
-    layerButtons.className = "layer-buttons";
-
-    [
-      ["▲", "Portar endavant", 1],
-      ["▼", "Enviar enrere", -1],
-    ].forEach(([text, title, dir]) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "layer-button";
-      btn.textContent = text;
-      btn.title = title;
-      btn.setAttribute("aria-label", `${title} ${fig.name}`);
-      btn.addEventListener("click", () => moureCapa(fig, dir));
-      layerButtons.appendChild(btn);
-    });
-
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "figure-delete-button";
-    deleteButton.textContent = "🗑️";
-    deleteButton.title = "Eliminar figura";
-    deleteButton.setAttribute("aria-label", `Eliminar ${fig.name}`);
-    deleteButton.addEventListener("click", () => eliminarFigura(fig));
-
-    li.append(layerButtons, deleteButton);
-
-    li.addEventListener("dragover", (event) => {
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
-      li.classList.add("drop-target");
-    });
-    li.addEventListener("dragleave", () => li.classList.remove("drop-target"));
-    li.addEventListener("drop", (event) => {
-      event.preventDefault();
-      li.classList.remove("drop-target");
-      const from = Number(event.dataTransfer.getData("text/plain"));
-      const to = Number(li.dataset.index);
-      if (Number.isInteger(from) && from >= 0 && from < figures.length && Number.isInteger(to)) {
-        reordenarFigura(from, to);
-      }
-    });
+    li.append(...crearBotonsCapa(fig));
+    bindLayerDrop(li);
   }
 
   return li;

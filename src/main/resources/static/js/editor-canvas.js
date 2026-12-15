@@ -58,22 +58,26 @@ function resizeCanvasDisplay() {
       (child) => child !== canvas && getComputedStyle(child).display !== "none",
   );
 
-  const borderW = parseFloat(canvasStyle.borderLeftWidth) + parseFloat(canvasStyle.borderRightWidth);
-  const borderH = parseFloat(canvasStyle.borderTopWidth) + parseFloat(canvasStyle.borderBottomWidth);
+  const borderW = getStyleNumber(canvasStyle, "borderLeftWidth") + getStyleNumber(canvasStyle, "borderRightWidth");
+  const borderH = getStyleNumber(canvasStyle, "borderTopWidth") + getStyleNumber(canvasStyle, "borderBottomWidth");
 
-  const availW = wrap.clientWidth - parseFloat(wrapStyle.paddingLeft) - parseFloat(wrapStyle.paddingRight);
+  const availW = wrap.clientWidth - getStyleNumber(wrapStyle, "paddingLeft") - getStyleNumber(wrapStyle, "paddingRight");
   const availH =
       wrap.clientHeight -
-      parseFloat(wrapStyle.paddingTop) -
-      parseFloat(wrapStyle.paddingBottom) -
+      getStyleNumber(wrapStyle, "paddingTop") -
+      getStyleNumber(wrapStyle, "paddingBottom") -
       otherChildren.reduce((h, child) => h + child.getBoundingClientRect().height, 0) -
-      otherChildren.length * parseFloat(wrapStyle.rowGap);
+      otherChildren.length * getStyleNumber(wrapStyle, "rowGap");
 
   if (availW <= borderW || availH <= borderH) return;
 
   const scale = Math.min((availW - borderW) / canvas.width, (availH - borderH) / canvas.height);
   canvas.style.width = `${canvas.width * scale + borderW}px`;
   canvas.style.height = `${canvas.height * scale + borderH}px`;
+}
+
+function getStyleNumber(style, property) {
+  return parseFloat(style[property]);
 }
 
 function figuraTePunts(fig, pos) {
@@ -173,32 +177,37 @@ function drawFigureShape(targetCtx, fig, lineWidth = 3) {
   targetCtx.strokeStyle = fig.color;
   targetCtx.lineWidth = lineWidth;
 
-  if (fig.type === "CIRCLE") {
-    targetCtx.beginPath();
-    targetCtx.arc(fig.x, fig.y, half, 0, Math.PI * 2);
-    targetCtx.fill();
-  } else if (fig.type === "SQUARE") {
-    targetCtx.fillRect(fig.x - half, fig.y - half, half * 2, half * 2);
-  } else if (fig.type === "TRIANGLE") {
-    targetCtx.beginPath();
-    targetCtx.moveTo(fig.x, fig.y - half);
-    targetCtx.lineTo(fig.x - half, fig.y + half);
-    targetCtx.lineTo(fig.x + half, fig.y + half);
-    targetCtx.closePath();
-    targetCtx.fill();
-  } else if (fig.type === "STAR") {
-    targetCtx.beginPath();
-    for (let j = 0; j < 14; j++) {
-      const radius = j % 2 === 0 ? half : half * 0.4;
-      const angle = (j * Math.PI) / 7 - Math.PI / 2;
-      const x = fig.x + Math.cos(angle) * radius;
-      const y = fig.y + Math.sin(angle) * radius;
-      j === 0 ? targetCtx.moveTo(x, y) : targetCtx.lineTo(x, y);
-    }
-    targetCtx.closePath();
-    targetCtx.fill();
-  } else if (esFiguraDeTraç(fig) && fig.points?.length > 0) {
-    drawStrokeFigure(targetCtx, fig);
+  switch (fig.type) {
+    case "CIRCLE":
+      targetCtx.beginPath();
+      targetCtx.arc(fig.x, fig.y, half, 0, Math.PI * 2);
+      targetCtx.fill();
+      break;
+    case "SQUARE":
+      targetCtx.fillRect(fig.x - half, fig.y - half, half * 2, half * 2);
+      break;
+    case "TRIANGLE":
+      targetCtx.beginPath();
+      targetCtx.moveTo(fig.x, fig.y - half);
+      targetCtx.lineTo(fig.x - half, fig.y + half);
+      targetCtx.lineTo(fig.x + half, fig.y + half);
+      targetCtx.closePath();
+      targetCtx.fill();
+      break;
+    case "STAR":
+      targetCtx.beginPath();
+      for (let j = 0; j < 14; j++) {
+        const radius = j % 2 === 0 ? half : half * 0.4;
+        const angle = (j * Math.PI) / 7 - Math.PI / 2;
+        const x = fig.x + Math.cos(angle) * radius;
+        const y = fig.y + Math.sin(angle) * radius;
+        j === 0 ? targetCtx.moveTo(x, y) : targetCtx.lineTo(x, y);
+      }
+      targetCtx.closePath();
+      targetCtx.fill();
+      break;
+    default:
+      if (esFiguraDeTraç(fig) && fig.points?.length > 0) drawStrokeFigure(targetCtx, fig);
   }
 }
 

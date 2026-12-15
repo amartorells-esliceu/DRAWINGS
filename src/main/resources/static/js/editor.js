@@ -41,18 +41,35 @@ function carregarPortapapers() {
   }
 }
 
+function obtenirDadesDibuix() {
+  const id = form.inputDrawingId.value;
+  const isNew = id === "";
+  return {
+    isNew,
+    dto: {
+      id: isNew ? null : id,
+      name: form.inputName.value,
+      figures,
+      width: canvas.width,
+      height: canvas.height,
+    },
+  };
+}
+
+function finalitzarDesament(data, isNew, saveStatus) {
+  addVersionToHistory(data);
+  form.inputDrawingId.value = data.id;
+  if (!form.inputName.value) form.inputName.value = data.name;
+  saveStatus.textContent = "Desat!";
+
+  if (isNew) window.history.pushState({}, "", "/drawings/editor?id=" + data.id);
+}
+
 async function saveDrawing() {
   if (!form) return;
 
   const saveStatus = document.getElementById("saveStatus");
-  const isNew = form.inputDrawingId.value === "";
-  const dto = {
-    id: isNew ? null : form.inputDrawingId.value,
-    name: form.inputName.value,
-    figures,
-    width: canvas.width,
-    height: canvas.height,
-  };
+  const { dto, isNew } = obtenirDadesDibuix();
 
   saveStatus.textContent = "Desant...";
 
@@ -67,15 +84,7 @@ async function saveDrawing() {
     return;
   }
 
-  const data = await response.json();
-  addVersionToHistory(data);
-  form.inputDrawingId.value = data.id;
-  if (!form.inputName.value) form.inputName.value = data.name;
-  saveStatus.textContent = "Desat!";
-
-  if (isNew) {
-    window.history.pushState({}, "", "/drawings/editor?id=" + data.id);
-  }
+  finalitzarDesament(await response.json(), isNew, saveStatus);
 }
 
 configurePanelToggle("btnToggleTools", "toolsPanel");

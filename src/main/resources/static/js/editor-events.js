@@ -140,6 +140,33 @@ function moveSelectedFigures(pos) {
   redraw();
 }
 
+function finishSelection() {
+  if (!selectionRect) {
+    redraw();
+    renderFigureList();
+    return;
+  }
+
+  const combined = selectionBase.slice();
+  figures.filter((fig) => figuraIntersecaRect(fig, selectionRect)).forEach((fig) => {
+    if (!combined.includes(fig)) combined.push(fig);
+  });
+  setSelectedFigures(combined);
+}
+
+function resetCanvasInteraction() {
+  isPanning = false;
+  panStart = null;
+  isDragging = false;
+  isDrawing = false;
+  isSelecting = false;
+  selectionStart = null;
+  selectionRect = null;
+  selectionBase = [];
+  currentFreehandFigure = null;
+  lastDragPos = null;
+}
+
 function handleCanvasMouseMove(event) {
   if (isPanning && panStart) {
     view.panX = panStart.panX + (event.clientX - panStart.x);
@@ -168,31 +195,12 @@ function handleCanvasMouseUp() {
   } else if (isDragging) {
     acabarEdicio();
   } else if (isSelecting) {
-    const rect = selectionRect;
-    if (rect) {
-      const combined = selectionBase.slice();
-      figures.filter((fig) => figuraIntersecaRect(fig, rect)).forEach((fig) => {
-        if (!combined.includes(fig)) combined.push(fig);
-      });
-      setSelectedFigures(combined);
-    } else {
-      redraw();
-      renderFigureList();
-    }
+    finishSelection();
   } else if (isDrawing) {
     saveDrawing();
   }
 
-  isPanning = false;
-  panStart = null;
-  isDragging = false;
-  isDrawing = false;
-  isSelecting = false;
-  selectionStart = null;
-  selectionRect = null;
-  selectionBase = [];
-  currentFreehandFigure = null;
-  lastDragPos = null;
+  resetCanvasInteraction();
 }
 
 function bindClick(id, handler) {
