@@ -16,16 +16,9 @@ let isPanning = false;
 let panStart = null;
 let isSpaceDown = false;
 const view = { zoom: 1, panX: 0, panY: 0 };
-let clipboardFigures = [];
+
+let clipboardFigures = carregarPortapapers();
 let clipboardOffset = 0;
-try {
-  clipboardFigures = JSON.parse(
-    localStorage.getItem("drawings.clipboard") || "[]",
-  );
-  if (!Array.isArray(clipboardFigures)) clipboardFigures = [];
-} catch (error) {
-  clipboardFigures = [];
-}
 let recentColors = carregarColorsRecents();
 const undoStack = [];
 const redoStack = [];
@@ -39,15 +32,24 @@ const inputCanvasWidth = document.getElementById("inputCanvasWidth");
 const inputCanvasHeight = document.getElementById("inputCanvasHeight");
 const figureList = document.getElementById("figureList");
 
+function carregarPortapapers() {
+  try {
+    const dades = JSON.parse(localStorage.getItem("drawings.clipboard") || "[]");
+    return Array.isArray(dades) ? dades : [];
+  } catch {
+    return [];
+  }
+}
+
 async function saveDrawing() {
   if (!form) return;
 
   const saveStatus = document.getElementById("saveStatus");
-  const id = form.inputDrawingId.value;
+  const isNew = form.inputDrawingId.value === "";
   const dto = {
-    id: id !== "" ? id : null,
+    id: isNew ? null : form.inputDrawingId.value,
     name: form.inputName.value,
-    figures: figures,
+    figures,
     width: canvas.width,
     height: canvas.height,
   };
@@ -60,20 +62,19 @@ async function saveDrawing() {
     body: JSON.stringify(dto),
   });
 
-  if (response.ok) {
-    const data = await response.json();
-    addVersionToHistory(data);
-    form.inputDrawingId.value = data.id;
-    if (form.inputName.value === "") {
-      form.inputName.value = data.name;
-    }
-    saveStatus.textContent = "Desat!";
-
-    if (id === "") {
-      window.history.pushState({}, "", "/drawings/editor?id=" + data.id);
-    }
-  } else {
+  if (!response.ok) {
     saveStatus.textContent = "Error en desar.";
+    return;
+  }
+
+  const data = await response.json();
+  addVersionToHistory(data);
+  form.inputDrawingId.value = data.id;
+  if (!form.inputName.value) form.inputName.value = data.name;
+  saveStatus.textContent = "Desat!";
+
+  if (isNew) {
+    window.history.pushState({}, "", "/drawings/editor?id=" + data.id);
   }
 }
 
@@ -84,9 +85,7 @@ configurePanelToggle("btnToggleVersions", "versionPanel");
 bindEditorEvents();
 bindKeyboardShortcuts();
 
-window.addEventListener("popstate", function () {
-  window.location.reload();
-});
+window.addEventListener("popstate", () => window.location.reload());
 
 redraw();
 renderFigureList();
@@ -96,8 +95,7 @@ applyViewTransform();
 seleccionarEina("SELECT", "btnSelect");
 
 if ("ResizeObserver" in window) {
-  const canvasResizeObserver = new ResizeObserver(resizeCanvasDisplay);
-  canvasResizeObserver.observe(canvas.parentElement);
+  new ResizeObserver(resizeCanvasDisplay).observe(canvas.parentElement);
 } else {
   window.addEventListener("resize", resizeCanvasDisplay);
 }

@@ -4,7 +4,6 @@ function getMousePos(event) {
 
   const x = ((event.clientX - rect.left) / rect.width) * canvas.width;
   const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
-
   if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) return null;
 
   return {
@@ -18,15 +17,7 @@ function clampZoom(zoom) {
 }
 
 function applyViewTransform() {
-  canvas.style.transform =
-    "translate(" +
-    view.panX +
-    "px, " +
-    view.panY +
-    "px) scale(" +
-    view.zoom +
-    ")";
-
+  canvas.style.transform = `translate(${view.panX}px, ${view.panY}px) scale(${view.zoom})`;
   const label = document.getElementById("zoomLevel");
   if (label) label.textContent = Math.round(view.zoom * 100) + "%";
 }
@@ -37,10 +28,8 @@ function zoomAtCursor(clientX, clientY, factor) {
   if (newZoom === oldZoom) return;
 
   const rect = canvas.getBoundingClientRect();
-  const baseLeft = rect.left - view.panX;
-  const baseTop = rect.top - view.panY;
-  const cursorX = clientX - baseLeft;
-  const cursorY = clientY - baseTop;
+  const cursorX = clientX - (rect.left - view.panX);
+  const cursorY = clientY - (rect.top - view.panY);
 
   view.panX = cursorX - (cursorX - view.panX) * (newZoom / oldZoom);
   view.panY = cursorY - (cursorY - view.panY) * (newZoom / oldZoom);
@@ -62,59 +51,46 @@ function resetView() {
 
 function resizeCanvasDisplay() {
   const wrap = canvas.parentElement;
-  const wrapStyle = window.getComputedStyle(wrap);
-  const canvasStyle = window.getComputedStyle(canvas);
+  const wrapStyle = getComputedStyle(wrap);
+  const canvasStyle = getComputedStyle(canvas);
+
   const otherChildren = Array.from(wrap.children).filter(
-    (child) =>
-      child !== canvas && window.getComputedStyle(child).display !== "none",
+      (child) => child !== canvas && getComputedStyle(child).display !== "none",
   );
-  const borderWidth =
-    parseFloat(canvasStyle.borderLeftWidth) +
-    parseFloat(canvasStyle.borderRightWidth);
-  const borderHeight =
-    parseFloat(canvasStyle.borderTopWidth) +
-    parseFloat(canvasStyle.borderBottomWidth);
-  const availableWidth =
-    wrap.clientWidth -
-    parseFloat(wrapStyle.paddingLeft) -
-    parseFloat(wrapStyle.paddingRight);
-  const availableHeight =
-    wrap.clientHeight -
-    parseFloat(wrapStyle.paddingTop) -
-    parseFloat(wrapStyle.paddingBottom) -
-    otherChildren.reduce(
-      (height, child) => height + child.getBoundingClientRect().height,
-      0,
-    ) -
-    otherChildren.length * parseFloat(wrapStyle.rowGap);
 
-  if (availableWidth <= borderWidth || availableHeight <= borderHeight) return;
+  const borderW = parseFloat(canvasStyle.borderLeftWidth) + parseFloat(canvasStyle.borderRightWidth);
+  const borderH = parseFloat(canvasStyle.borderTopWidth) + parseFloat(canvasStyle.borderBottomWidth);
 
-  const scale = Math.min(
-    (availableWidth - borderWidth) / canvas.width,
-    (availableHeight - borderHeight) / canvas.height,
-  );
-  canvas.style.width = `${canvas.width * scale + borderWidth}px`;
-  canvas.style.height = `${canvas.height * scale + borderHeight}px`;
+  const availW = wrap.clientWidth - parseFloat(wrapStyle.paddingLeft) - parseFloat(wrapStyle.paddingRight);
+  const availH =
+      wrap.clientHeight -
+      parseFloat(wrapStyle.paddingTop) -
+      parseFloat(wrapStyle.paddingBottom) -
+      otherChildren.reduce((h, child) => h + child.getBoundingClientRect().height, 0) -
+      otherChildren.length * parseFloat(wrapStyle.rowGap);
+
+  if (availW <= borderW || availH <= borderH) return;
+
+  const scale = Math.min((availW - borderW) / canvas.width, (availH - borderH) / canvas.height);
+  canvas.style.width = `${canvas.width * scale + borderW}px`;
+  canvas.style.height = `${canvas.height * scale + borderH}px`;
 }
 
-function figuraTePunts(fig, posicioPunt) {
-  if (!fig.points || fig.points.length === 0) return false;
+function figuraTePunts(fig, pos) {
+  const punts = fig.points;
+  if (!punts || punts.length === 0) return false;
 
-  for (let i = 0; i < fig.points.length; i++) {
-    const punt = fig.points[i];
-    if (Math.hypot(posicioPunt.x - punt.x, posicioPunt.y - punt.y) <= 8) return true;
-    if (i > 0) {
-      const anterior = fig.points[i - 1];
-      const dx = punt.x - anterior.x;
-      const dy = punt.y - anterior.y;
-      const longitud = dx * dx + dy * dy;
-      const t = longitud === 0 ? 0 : Math.max(
-        0,
-        Math.min(1, ((posicioPunt.x - anterior.x) * dx + (posicioPunt.y - anterior.y) * dy) / longitud),
-      );
-      if (Math.hypot(posicioPunt.x - anterior.x - t * dx, posicioPunt.y - anterior.y - t * dy) <= 8) return true;
-    }
+  for (let i = 0; i < punts.length; i++) {
+    const p = punts[i];
+    if (Math.hypot(pos.x - p.x, pos.y - p.y) <= 8) return true;
+    if (i === 0) continue;
+
+    const ant = punts[i - 1];
+    const dx = p.x - ant.x;
+    const dy = p.y - ant.y;
+    const lenSq = dx * dx + dy * dy;
+    const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((pos.x - ant.x) * dx + (pos.y - ant.y) * dy) / lenSq));
+    if (Math.hypot(pos.x - ant.x - t * dx, pos.y - ant.y - t * dy) <= 8) return true;
   }
   return false;
 }
@@ -128,17 +104,14 @@ function obtenirLimitsFigura(fig) {
     const punts = fig.points || [];
     if (punts.length === 0) return { minX: 0, maxX: 0, minY: 0, maxY: 0 };
 
-    let minX = punts[0].x;
-    let maxX = punts[0].x;
-    let minY = punts[0].y;
-    let maxY = punts[0].y;
-    for (let i = 1; i < punts.length; i++) {
-      minX = Math.min(minX, punts[i].x);
-      maxX = Math.max(maxX, punts[i].x);
-      minY = Math.min(minY, punts[i].y);
-      maxY = Math.max(maxY, punts[i].y);
-    }
-    return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+    const xs = punts.map((p) => p.x);
+    const ys = punts.map((p) => p.y);
+    return {
+      minX: Math.min(...xs),
+      maxX: Math.max(...xs),
+      minY: Math.min(...ys),
+      maxY: Math.max(...ys),
+    };
   }
 
   const half = (fig.size || 50) / 2;
@@ -153,10 +126,10 @@ function obtenirLimitsFigura(fig) {
 function figuraIntersecaRect(fig, rect) {
   const limits = obtenirLimitsFigura(fig);
   return (
-    limits.maxX >= rect.minX &&
-    limits.minX <= rect.maxX &&
-    limits.maxY >= rect.minY &&
-    limits.minY <= rect.maxY
+      limits.maxX >= rect.minX &&
+      limits.minX <= rect.maxX &&
+      limits.maxY >= rect.minY &&
+      limits.minY <= rect.maxY
   );
 }
 
@@ -171,14 +144,8 @@ function normalitzarRect(a, b) {
 
 function redraw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  for (let i = 0; i < figures.length; i++) {
-    drawFigure(figures[i]);
-  }
-
-  if (selectionRect) {
-    drawSelectionRect(selectionRect);
-  }
+  for (const fig of figures) drawFigure(fig);
+  if (selectionRect) drawSelectionRect(selectionRect);
 }
 
 function drawSelectionRect(rect) {
@@ -197,15 +164,14 @@ function drawSelectionRect(rect) {
 
 function drawFigure(fig) {
   drawFigureShape(ctx, fig, 3);
-
-  if (isFigureSelected(fig)) drawSelection(fig, (fig.size || 50) / 2);
+  if (isFigureSelected(fig)) drawSelection(fig);
 }
 
-function drawFigureShape(targetCtx, fig, lineWidth) {
+function drawFigureShape(targetCtx, fig, lineWidth = 3) {
   const half = (fig.size || 50) / 2;
   targetCtx.fillStyle = fig.color;
   targetCtx.strokeStyle = fig.color;
-  targetCtx.lineWidth = lineWidth || 3;
+  targetCtx.lineWidth = lineWidth;
 
   if (fig.type === "CIRCLE") {
     targetCtx.beginPath();
@@ -227,22 +193,20 @@ function drawFigureShape(targetCtx, fig, lineWidth) {
       const angle = (j * Math.PI) / 7 - Math.PI / 2;
       const x = fig.x + Math.cos(angle) * radius;
       const y = fig.y + Math.sin(angle) * radius;
-      if (j === 0) targetCtx.moveTo(x, y);
-      else targetCtx.lineTo(x, y);
+      j === 0 ? targetCtx.moveTo(x, y) : targetCtx.lineTo(x, y);
     }
     targetCtx.closePath();
     targetCtx.fill();
-  } else if (esFiguraDeTraç(fig)) {
-    if (!fig.points || fig.points.length === 0) return;
+  } else if (esFiguraDeTraç(fig) && fig.points?.length > 0) {
     drawStrokeFigure(targetCtx, fig);
   }
 }
 
 function drawStrokeFigure(targetCtx, fig) {
   if (fig.type === "POINTS") {
-    for (let j = 0; j < fig.points.length; j++) {
+    for (const punt of fig.points) {
       targetCtx.beginPath();
-      targetCtx.arc(fig.points[j].x, fig.points[j].y, 4, 0, Math.PI * 2);
+      targetCtx.arc(punt.x, punt.y, 4, 0, Math.PI * 2);
       targetCtx.fill();
     }
   }
@@ -270,11 +234,7 @@ function renderThumbnail(fig, thumbCanvas) {
   const limits = obtenirLimitsFigura(fig);
   const width = Math.max(limits.maxX - limits.minX, 20);
   const height = Math.max(limits.maxY - limits.minY, 20);
-  const padding = 5;
-  const scale = Math.min(
-    (size - padding * 2) / width,
-    (size - padding * 2) / height,
-  );
+  const scale = Math.min((size - 10) / width, (size - 10) / height);
   const offsetX = (size - width * scale) / 2 - limits.minX * scale;
   const offsetY = (size - height * scale) / 2 - limits.minY * scale;
 
@@ -285,39 +245,19 @@ function renderThumbnail(fig, thumbCanvas) {
   thumbCtx.restore();
 }
 
-function drawSelection(fig, half) {
+function drawSelection(fig) {
+  const limits = obtenirLimitsFigura(fig);
+  const marge = esFiguraDeTraç(fig) ? 8 : 4;
+
+  ctx.save();
   ctx.strokeStyle = "#000000";
   ctx.lineWidth = 1;
   ctx.setLineDash([4, 4]);
-
-  if (esFiguraDeTraç(fig)) {
-    let minX = fig.points[0].x;
-    let maxX = fig.points[0].x;
-    let minY = fig.points[0].y;
-    let maxY = fig.points[0].y;
-
-    for (let j = 1; j < fig.points.length; j++) {
-      minX = Math.min(minX, fig.points[j].x);
-      maxX = Math.max(maxX, fig.points[j].x);
-      minY = Math.min(minY, fig.points[j].y);
-      maxY = Math.max(maxY, fig.points[j].y);
-    }
-
-    const marge = 8;
-    ctx.strokeRect(
-      minX - marge,
-      minY - marge,
-      Math.max(maxX - minX, 1) + marge * 2,
-      Math.max(maxY - minY, 1) + marge * 2,
-    );
-  } else {
-    ctx.strokeRect(
-      fig.x - half - 4,
-      fig.y - half - 4,
-      half * 2 + 8,
-      half * 2 + 8,
-    );
-  }
-
-  ctx.setLineDash([]);
+  ctx.strokeRect(
+      limits.minX - marge,
+      limits.minY - marge,
+      Math.max(limits.maxX - limits.minX, 1) + marge * 2,
+      Math.max(limits.maxY - limits.minY, 1) + marge * 2,
+  );
+  ctx.restore();
 }
