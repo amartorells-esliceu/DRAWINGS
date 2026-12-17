@@ -21,6 +21,9 @@ function startFreehandFigure(pos) {
     name: "Traç " + (figures.length + 1),
     type: "FREEHAND",
     color: inputColor.value,
+    x: pos.x,
+    y: pos.y,
+    size: Number(inputSize.value) || 50,
     points: [pos],
   };
   figures.push(currentFreehandFigure);
@@ -34,6 +37,9 @@ function addPoint(pos) {
       name: "Punts " + (figures.length + 1),
       type: "POINTS",
       color: inputColor.value,
+      x: pos.x,
+      y: pos.y,
+      size: Number(inputSize.value) || 50,
       points: [],
     };
     figures.push(currentPointsFigure);
